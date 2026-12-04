@@ -3,12 +3,10 @@ import { dirname } from 'node:path'
 
 import { formatUnits } from 'viem'
 import { ASSET_CATALOG, createRpcChainView, createX402Client } from 'wdk-protocol-x402-evm'
+import type { PaymentResult } from 'wdk-protocol-x402-evm'
 
 import { createSqliteSpendStore } from '../sqlite-store/create-sqlite-spend-store.js'
 import { createDemoAccount } from './demo-account.ts'
-
-type Config = Parameters<typeof createX402Client>[0]
-type Result = Awaited<ReturnType<ReturnType<typeof createX402Client>['fetch']>>
 
 const NETWORK = 'eip155:84532'
 const USDC_DECIMALS = 6
@@ -39,13 +37,13 @@ const client = createX402Client({
   budget: {
     id: 'with-module',
     dailyLimits: { USDC: 50_000n },
-    store: createSqliteSpendStore(storePath) as Config['budget']['store']
+    store: createSqliteSpendStore(storePath)
   },
   chain: createRpcChainView({ rpcUrls: { [NETWORK]: rpcUrl } }),
   onPaymentEvent: (event) => { if (event.type === 'signed') signatures++ }
 })
 
-function describe (result: Result): [string, string] {
+function describe (result: PaymentResult): [string, string] {
   switch (result.status) {
     case 'settled': return ['settled', `${formatUnits(result.payment.amount, USDC_DECIMALS)} ${result.payment.assetId} tx=${result.txHash}`]
     case 'rejected': return ['blocked', result.error.code]

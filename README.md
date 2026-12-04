@@ -1,6 +1,6 @@
 # wdk-x402-demo
 
-> Status: first draft. Only `seller-api/` is implemented so far.
+> Status: the seller API, the SQLite store and `clients/with-module.ts` work (against a simulated seller and RPC). `clients/manual.ts` and `controlled-cases/` are still to be written. Nothing was run on Base Sepolia yet.
 
 A demo for [`wdk-protocol-x402-evm`](../wdk-protocol-x402-evm). It installs the module from a tarball (`npm pack`), like any other app would.
 
