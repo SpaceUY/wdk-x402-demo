@@ -1,0 +1,25 @@
+{
+  "name": "wdk-x402-demo",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Demo for wdk-protocol-x402-evm: seller API, clients and controlled cases.",
+  "type": "module",
+  "scripts": {
+    "seller": "node seller-api/index.js",
+    "lint": "standard",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js"
+  },
+  "standard": {
+    "env": [
+      "jest"
+    ]
+  },
+  "dependencies": {
+    "@x402/core": "2.33.0",
+    "@x402/evm": "2.33.0"
+  },
+  "devDependencies": {
+    "jest": "30.4.2",
+    "standard": "17.1.2"
+  }
+}
