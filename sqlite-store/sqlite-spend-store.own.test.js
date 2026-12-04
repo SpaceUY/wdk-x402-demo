@@ -3,12 +3,13 @@ import { execFile } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { createSqliteSpendStore } from './create-sqlite-spend-store.js'
 
 const { DatabaseSync } = process.getBuiltinModule('node:sqlite')
 const run = promisify(execFile)
-const CHILD = new URL('./helpers/reserve-child.mjs', import.meta.url).pathname
+const CHILD = fileURLToPath(new URL('./helpers/reserve-child.mjs', import.meta.url))
 
 const CONTRACT = '0x' + 'c0'.repeat(20)
 const PAYER = '0x' + '11'.repeat(20)
