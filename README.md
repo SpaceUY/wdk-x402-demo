@@ -63,7 +63,7 @@ node --env-file=.env clients/with-module.ts
 
 `clients/demo-account.ts` is a small stand-in for the WDK account (a viem account with the key of `BUYER_PRIVATE_KEY`). A real app passes its WDK account instead.
 
-Output, one line per attempt, without colors, signatures, keys or URLs with parameters. `manual.ts` (A5) must print the same format:
+Output, one line per attempt, without colors, signatures, keys or URLs with parameters. `manual.ts` prints the same format:
 
 ```
 attempt <n> | <paymentId> | <settled|blocked|pending|released|free|error> | <detail>
@@ -90,4 +90,17 @@ signatures: 2
 
 The `paymentId`s are fixed (`with-module-1` to `-3`). Running the script again with the same `STORE_PATH` returns what is already stored and does not pay again (`signatures: 0`): that is the idempotency of the module. To start over, use another `STORE_PATH` or delete the file. The budget id is `with-module`, so it never mixes with the other client.
 
-Tests: `npm test`. `clients/with-module.test.js` runs the client against the simulated seller and a fake RPC, and needs the module installed with `npm run install:module` first. `seller-api/codec-compat.test.js` imports the buyer module source from `../wdk-protocol-x402-evm` (test only), so both repos must sit side by side with their dependencies installed.
+Tests: `npm test`, with Node 24 because the client tests run the `.ts` files directly. `clients/with-module.test.js` runs the client against the simulated seller and a fake RPC, and needs the module installed with `npm run install:module` first. `seller-api/codec-compat.test.js` imports the buyer module source from `../wdk-protocol-x402-evm` (test only), so both repos must sit side by side with their dependencies installed.
+
+## Client by hand
+
+`clients/manual.ts` does the same as `with-module.ts` without the module. It reads the 402 with the x402 SDK, applies the rules (origin, recipient, 0.02 per payment, 0.05 per day), reserves in the SQLite store, signs with the account, sends the payment and records the result. It imports nothing from `wdk-protocol-x402-evm`, so it runs without `npm run install:module`. It uses its own `budgetId` (`manual`) and its own store file (`STORE_PATH`, default `./data/manual.sqlite`). It prints the format described above, with the `paymentId`s `manual-1` to `-3`.
+
+```bash
+# same .env as with-module.ts; Node 24 runs the .ts file directly
+node --env-file=.env clients/manual.ts
+```
+
+Running it again with the same store prints what is stored, without paying or signing.
+
+`clients/manual.test.js` runs it against the simulated seller and a fake RPC, and does not need the module. `npm run typecheck` does need it, because the account type of `clients/demo-account.ts` comes from the module package.
