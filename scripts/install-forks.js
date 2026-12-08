@@ -1,4 +1,4 @@
-// Installs Core, the wallet base and the buyer module the way a third party would: from the tarballs of `npm pack`, not from their source.
+// Installs Core, the wallet base, the policies and the buyer module the way a third party would: from the tarballs of `npm pack`, not from their source.
 // Tarballs go to .pack/ (ignored by git) and are installed with --no-save, so package.json keeps no path of this machine.
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, rmSync } from 'node:fs'
@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 
 const demoDir = fileURLToPath(new URL('..', import.meta.url))
 const packDir = join(demoDir, '.pack')
-const sources = ['wdk', 'wdk-wallet', 'wdk-protocol-x402-evm'].map((name) => resolve(demoDir, '..', name))
+const sources = ['wdk', 'wdk-wallet', 'wdk-policies', 'wdk-protocol-x402-evm'].map((name) => resolve(demoDir, '..', name))
 const WALLET_EVM = '@tetherto/wdk-wallet-evm@1.0.0-beta.29'
 
 // npm sets npm_execpath when it runs a script; going through node avoids spawning npm.cmd on Windows.
