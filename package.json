@@ -9,6 +9,7 @@
     "install:module": "node scripts/install-module.js",
     "install:forks": "node scripts/install-forks.js",
     "check:single-wallet": "node scripts/check-single-wallet.js",
+    "test:native": "node --experimental-vm-modules node_modules/jest/bin/jest.js controlled-cases/native",
     "typecheck": "tsc --noEmit",
     "lint": "standard",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js"
