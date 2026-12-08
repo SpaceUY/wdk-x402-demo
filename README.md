@@ -143,3 +143,22 @@ node --env-file=.env clients/manual.ts
 Running it again with the same store prints what is stored, without paying or signing.
 
 `clients/manual.test.js` runs it against the simulated seller and a fake RPC, and does not need the module. `npm run typecheck` does need it, because the account type of `clients/demo-account.ts` comes from the module package.
+
+## Forks: one wallet copy and the Node/Bare smoke
+
+Core finds the `X402Protocol` base class with `instanceof`. If two copies of `@tetherto/wdk-wallet` are installed, `instanceof` fails without any error and the protocol is not found. After `npm run install:forks`:
+
+```bash
+npm run check:single-wallet   # fails, listing the copies, if @tetherto/wdk-wallet is installed more than once
+```
+
+No `overrides` are used: `@tetherto/wdk-wallet-evm` asks for `@tetherto/wdk-wallet` `1.0.0-beta.28` exactly and the fork has that same version, so npm keeps one copy. An `overrides` entry for the tarball would write a path of this machine into `package.json`, and `install:forks` uses `--no-save` so that `package.json` stays clean. `check:single-wallet` is the guard if that stops being true.
+
+`controlled-cases/native-smoke.js` registers a subclass of `X402Protocol` with `wdk.registerProtocol`, asks for it with `getX402Protocol` and calls `authorizePayment` twice: with a policy that allows it (1 signature) and with one that denies the signature (0 signatures). It also checks that `structuredClone` keeps a `bigint`, which `wdk-policies` relies on in every call. It uses no Node-only module, so it runs on both runtimes, with a throwaway seed and no network:
+
+```bash
+node controlled-cases/native-smoke.js     # Node 22.21 or newer, and Node 24
+bare controlled-cases/native-smoke.js     # Bare for desktop
+```
+
+Install Bare outside this project (for example `npm install -g bare`, or in a folder of its own): `npm install --no-save bare` here would remove the forks. `scripts/check-single-wallet.test.js` runs the check against two small projects, one with a single wallet and one with a second copy.
