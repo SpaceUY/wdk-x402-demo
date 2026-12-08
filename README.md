@@ -11,7 +11,7 @@ A demo for [`wdk-protocol-x402-evm`](../wdk-protocol-x402-evm). It installs the 
 | `seller-api/` | A small API that charges 0.02 test USDC for `GET /report`. |
 | `sqlite-store/` | A store that keeps payments in SQLite, so they survive a restart. |
 | `clients/` | `manual.ts` (all steps by hand), `with-module.ts` (uses the module) and `with-wdk-native.ts` (uses it inside WDK Core). Same rules, same results. |
-| `controlled-cases/` | Cases we cannot easily make on a real network: a second network, parallel calls, a lost response. |
+| `controlled-cases/` | Cases we cannot easily make on a real network: a second network, parallel calls, a lost response. `controlled-cases/native/` has the policy cases of the WDK Core flow. |
 
 The plan and the owner of each folder are in the module repo: `docs/task-split.md`.
 
@@ -100,8 +100,8 @@ It needs the forks and the module installed from tarballs, because Core with `ge
 
 ```bash
 npm ci
-npm run install:forks   # npm pack of ../wdk, ../wdk-wallet and ../wdk-protocol-x402-evm into .pack/, plus @tetherto/wdk-wallet-evm from npm, in one npm install --no-save
-npm ls @tetherto/wdk-wallet --all   # one copy only, deduped under the three packages
+npm run install:forks   # npm pack of ../wdk, ../wdk-wallet, ../wdk-policies and ../wdk-protocol-x402-evm into .pack/, plus @tetherto/wdk-wallet-evm from npm, in one npm install --no-save
+npm ls @tetherto/wdk-wallet --all   # one copy only, deduped under the other packages
 ```
 
 Run it again after a change in any of them. `install:forks` also installs the module, so `install:module` is not needed. Running either of them after the other removes what the first one installed.
@@ -114,6 +114,22 @@ node --env-file=.env clients/with-wdk-native.ts
 The seed phrase comes only from `BUYER_SEED_PHRASE`; use a throwaway test one. A new seed is a new account, with no USDC. The client prints `buyer address: 0x...` to stderr (stdout keeps the format above): send it Base Sepolia USDC (at least 0.04 for the two payments) and run it again. If `.env` sets `STORE_PATH` for another client, change it or remove it for this one.
 
 `clients/with-wdk-native.test.js` runs it against the simulated seller and a fake RPC. It needs `npm run install:forks` first and does not need funds.
+
+## Policy cases on WDK Core
+
+`controlled-cases/native/` shows, with tests, the two policy evaluations of an x402 payment on Core (`authorizePayment` and `signTypedData`) and that without policies the limits of the module still apply. Each case uses the real Core, a `wdk-wallet-evm` account, `wdk-policies`, the SQLite store and the simulated seller, with a fake RPC and a throwaway seed. It needs `npm run install:forks` first and no funds:
+
+```bash
+npm run test:native
+```
+
+`setup.js` builds one case. A Core middleware wraps `signTypedData` of the raw account **before** `WdkPolicies.attach`, so the signature counter sits under the policies and counts only what a policy let through. Every rejection is checked for three things: signatures, rows in the store and requests to the seller that carry a payment (the first request, which only asks for the price, is not one).
+
+| Test | What it proves |
+| --- | --- |
+| `registration.test.js` | With accounts 0 and 1, each gets an `X402ProtocolEvm` bound to its own address (the signature is recovered to that address). A protocol that is not registered rejects with `PROTOCOL_UNAVAILABLE` before reserving anything. |
+| `policies.test.js` | A policy denies by origin in `authorizePayment`: `POLICY_DENIED`, `PolicyViolationError` with `policyId` and `ruleName`, nothing reserved or signed. A policy allows `authorizePayment` and denies `signTypedData`: rejected before signing, reservation released, and a new `paymentId` pays. A policy with no rule for `authorizePayment` denies by default (`NO_APPLICABLE_RULE`). With both operations allowed the payment goes through and the counter reads 1. |
+| `without-policies.test.js` | With no policies, the third payment is `DAILY_BUDGET_EXCEEDED` and an origin outside the list is `ORIGIN_NOT_ALLOWED`, both with 0 signatures. |
 
 ## Client by hand
 
