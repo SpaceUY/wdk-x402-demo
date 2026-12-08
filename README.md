@@ -10,7 +10,7 @@ A demo for [`wdk-protocol-x402-evm`](../wdk-protocol-x402-evm). It installs the 
 | --- | --- |
 | `seller-api/` | A small API that charges 0.02 test USDC for `GET /report`. |
 | `sqlite-store/` | A store that keeps payments in SQLite, so they survive a restart. |
-| `clients/` | `manual.ts` (all steps by hand) and `with-module.ts` (uses the module). Same rules, same results. |
+| `clients/` | `manual.ts` (all steps by hand), `with-module.ts` (uses the module) and `with-wdk-native.ts` (uses it inside WDK Core). Same rules, same results. |
 | `controlled-cases/` | Cases we cannot easily make on a real network: a second network, parallel calls, a lost response. |
 
 The plan and the owner of each folder are in the module repo: `docs/task-split.md`.
@@ -91,6 +91,29 @@ signatures: 2
 The `paymentId`s are fixed (`with-module-1` to `-3`). Running the script again with the same `STORE_PATH` returns what is already stored and does not pay again (`signatures: 0`): that is the idempotency of the module. To start over, use another `STORE_PATH` or delete the file. The budget id is `with-module`, so it never mixes with the other client.
 
 Tests: `npm test`, with Node 24 because the client tests run the `.ts` files directly. `clients/with-module.test.js` runs the client against the simulated seller and a fake RPC, and needs the module installed with `npm run install:module` first. `seller-api/codec-compat.test.js` imports the buyer module source from `../wdk-protocol-x402-evm` (test only), so both repos must sit side by side with their dependencies installed.
+
+## Client on WDK Core
+
+`clients/with-wdk-native.ts` pays with a real WDK account: it creates `new WDK(seed)`, registers the EVM wallet, gets the account with `wdk.getAccount`, registers `X402ProtocolEvm` on it and creates the client with `createNativeAuthorizer`. The app still calls `client.fetch(url, { paymentId })`. Same rules, same output and same three attempts as `with-module.ts`, with its own budget id (`native`) and store (`./data/native.sqlite`, or `STORE_PATH`). The `paymentId`s are `with-wdk-native-1` to `-3`.
+
+It needs the forks and the module installed from tarballs, because Core with `getX402Protocol` is not published yet:
+
+```bash
+npm ci
+npm run install:forks   # npm pack of ../wdk, ../wdk-wallet and ../wdk-protocol-x402-evm into .pack/, plus @tetherto/wdk-wallet-evm from npm, in one npm install --no-save
+npm ls @tetherto/wdk-wallet --all   # one copy only, deduped under the three packages
+```
+
+Run it again after a change in any of them. `install:forks` also installs the module, so `install:module` is not needed. Running either of them after the other removes what the first one installed.
+
+```bash
+# the seller running, and in .env: BUYER_SEED_PHRASE, RPC_URL, SELLER_URL, PAY_TO
+node --env-file=.env clients/with-wdk-native.ts
+```
+
+The seed phrase comes only from `BUYER_SEED_PHRASE`; use a throwaway test one. A new seed is a new account, with no USDC. The client prints `buyer address: 0x...` to stderr (stdout keeps the format above): send it Base Sepolia USDC (at least 0.04 for the two payments) and run it again. If `.env` sets `STORE_PATH` for another client, change it or remove it for this one.
+
+`clients/with-wdk-native.test.js` runs it against the simulated seller and a fake RPC. It needs `npm run install:forks` first and does not need funds.
 
 ## Client by hand
 

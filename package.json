@@ -7,6 +7,7 @@
   "scripts": {
     "seller": "node seller-api/index.js",
     "install:module": "node scripts/install-module.js",
+    "install:forks": "node scripts/install-forks.js",
     "typecheck": "tsc --noEmit",
     "lint": "standard",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js"
