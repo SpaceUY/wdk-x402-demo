@@ -154,7 +154,7 @@ npm run check:single-wallet   # fails, listing the copies, if @tetherto/wdk-wall
 
 No `overrides` are used: `@tetherto/wdk-wallet-evm` asks for `@tetherto/wdk-wallet` `1.0.0-beta.28` exactly and the fork has that same version, so npm keeps one copy. An `overrides` entry for the tarball would write a path of this machine into `package.json`, and `install:forks` uses `--no-save` so that `package.json` stays clean. `check:single-wallet` is the guard if that stops being true.
 
-`controlled-cases/native-smoke.js` registers a subclass of `X402Protocol` with `wdk.registerProtocol`, asks for it with `getX402Protocol` and calls `authorizePayment` twice: with a policy that allows it (1 signature) and with one that denies the signature (0 signatures). It also checks that `structuredClone` keeps a `bigint`, which `wdk-policies` relies on in every call. It uses no Node-only module, so it runs on both runtimes, with a throwaway seed and no network:
+`controlled-cases/native-smoke.js` registers `X402ProtocolEvm`, the real protocol of the module, with `wdk.registerProtocol`, asks for it with `getX402Protocol` and calls `authorizePayment` twice: with a policy that allows it (1 signature) and with one that denies the signature (`rejected` with `POLICY_DENIED`, the policy error kept as the cause, 0 signatures and the reservation released). It also checks that `structuredClone` keeps a `bigint`, which `wdk-policies` relies on in every call. It uses no Node-only module, so it runs on both runtimes, with a throwaway seed and no network:
 
 ```bash
 node controlled-cases/native-smoke.js     # Node 22.21 or newer, and Node 24
@@ -162,3 +162,19 @@ bare controlled-cases/native-smoke.js     # Bare for desktop
 ```
 
 Install Bare outside this project (for example `npm install -g bare`, or in a folder of its own): `npm install --no-save bare` here would remove the forks. `scripts/check-single-wallet.test.js` runs the check against two small projects, one with a single wallet and one with a second copy.
+
+## Evidence: what ran on Base Sepolia and what ran in a controlled setup
+
+"Controlled" means a simulated seller and facilitator (`MODE=simulated`) or no network at all: no real chain and no money. "Base Sepolia" means the public x402 facilitator and test USDC.
+
+Controlled setup (Node 22.23.5; the forks and the module installed from tarballs with `npm run install:forks`):
+
+| What | Where it ran | How to repeat | Result |
+| --- | --- | --- | --- |
+| The three forks and the module, one copy of the wallet | local, from tarballs | `npm run check:single-wallet` | one copy: `@tetherto/wdk-wallet` 1.0.0-beta.28 |
+| Policy cases on WDK Core (deny by origin, deny the signature, default-deny, not registered, no policies) | controlled, simulated seller | `npm run test:native` | 8 of 8 |
+| `with-wdk-native.ts` against the simulated seller: two payments and a third blocked before signing; a second run with the same store signs nothing | controlled, simulated seller | `npm test` | 100 of 100 |
+| `native-smoke.js` with the real `X402ProtocolEvm`: allowed payment signs once, a denied signature gives `POLICY_DENIED` with 0 signatures | Node 22.23.5, Node 24.22.3, Bare 1.39.0 | `node` / `bare controlled-cases/native-smoke.js` | OK on the three |
+| Types and style | local | `npm run typecheck`, `npm run lint` | clean |
+
+Base Sepolia: see below.
