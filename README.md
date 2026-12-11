@@ -177,4 +177,17 @@ Controlled setup (Node 22.23.5; the forks and the module installed from tarballs
 | `native-smoke.js` with the real `X402ProtocolEvm`: allowed payment signs once, a denied signature gives `POLICY_DENIED` with 0 signatures | Node 22.23.5, Node 24.22.3, Bare 1.39.0 | `node` / `bare controlled-cases/native-smoke.js` | OK on the three |
 | Types and style | local | `npm run typecheck`, `npm run lint` | clean |
 
-Base Sepolia: see below.
+Base Sepolia (2026-12-11, Node 22.23.5, seller in `MODE=public` with the `https://x402.org/facilitator` facilitator, test USDC from the Circle faucet, a new test wallet for each of the two buyer kinds):
+
+| Client | Payment | Transaction |
+| --- | --- | --- |
+| `manual.ts` | `manual-1` | [0xd3a00d29…887aac57](https://sepolia.basescan.org/tx/0xd3a00d29b5af308801f49e360435698b3c44cdb3fe7d16c6b42b5018887aac57) |
+| `manual.ts` | `manual-2` | [0x1b83db50…3d1d4404](https://sepolia.basescan.org/tx/0x1b83db50295bb65cbcc7cf6af30f6e6722f23a1edfccdc23254ca1a53d1d4404) |
+| `with-module.ts` | `with-module-1` | [0xb6f882f7…48f6a162](https://sepolia.basescan.org/tx/0xb6f882f749f39ee09e28aa82f73e4557fdf7132e9b7e4603dbb6d25448f6a162) |
+| `with-module.ts` | `with-module-2` | [0x32eea8e3…489618af](https://sepolia.basescan.org/tx/0x32eea8e37f48c7226d64b5b75a853cc55828ce88cc0ff95d38fb9915489618af) |
+| `with-wdk-native.ts` | `with-wdk-native-1` | [0x9db9a6de…2725d270](https://sepolia.basescan.org/tx/0x9db9a6de13bfa507371bb05d974926ddd21246437f3d2a22f65f123f2725d270) |
+| `with-wdk-native.ts` | `with-wdk-native-2` | [0x3397e257…91706ed0](https://sepolia.basescan.org/tx/0x3397e2573940539a8c1c6a7af2e3a00710f9f41bda589b8aaa76b02a91706ed0) |
+
+Each client printed two `settled` payments of 0.02 USDC, a third attempt `blocked | DAILY_BUDGET_EXCEEDED` before signing, and `signatures: 2`. Run again with the same `STORE_PATH`, each printed the same lines and `signatures: 0`. Each client ran with its own `STORE_PATH`. All six transactions were checked on a block explorer: status success, a USDC transfer of 20000 units (0.02) from the buyer to `PAY_TO`, and an `AuthorizationUsed` event with the nonce kept in the store. The facilitator sent the transactions, not the buyer, so the buyer needs no ETH.
+
+To repeat it, fund two new test wallets with Base Sepolia USDC and put `PAY_TO`, `BUYER_PRIVATE_KEY` and `BUYER_SEED_PHRASE` in `.env` (see `.env.example`), start `node --env-file=.env seller-api/index.js` and run each client with its own store, for example `STORE_PATH=./data/manual.sqlite node --env-file=.env clients/manual.ts`.
