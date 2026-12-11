@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 370" width="900" height="370" role="img" aria-labelledby="controlled-vs-testnet-title controlled-vs-testnet-desc">
+  <title id="controlled-vs-testnet-title">What ran on Base Sepolia and what ran in a controlled setup</title>
+  <desc id="controlled-vs-testnet-desc">Base Sepolia: public x402 facilitator, test USDC, the three clients, six payments of 0.02 USDC, third attempt blocked per client, rerun with zero signatures. Controlled: simulated seller and facilitator or no network; policy cases on WDK Core 8 of 8, npm test 100 of 100, one wallet copy, and the native smoke on Node 22.23.5, Node 24.22.3 and Bare 1.39.0.</desc>
+  <defs>
+    <filter id="glow" x="-20%" y="-40%" width="140%" height="180%">
+      <feGaussianBlur stdDeviation="1.8" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#8B949E"/></marker>
+    <marker id="arA" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#FF4D00"/></marker>
+    <marker id="arR" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#E5484D"/></marker>
+    <marker id="arG" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#00A847"/></marker>
+    <marker id="arF" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#9747FF"/></marker>
+    <style>
+      text { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .ttl   { fill: #FF4D00; font-size: 14px; font-weight: 700; }
+      .lbl   { fill: #8B949E; font-size: 9px; letter-spacing: 1.2px; }
+      .flbl  { fill: #9747FF; font-size: 9px; letter-spacing: 1.2px; font-weight: 700; }
+      .txt   { fill: #7A756C; font-size: 11px; }
+      .sm    { fill: #8B949E; font-size: 10px; }
+      .code  { fill: #7A756C; font-size: 10.5px; }
+      .ora   { fill: #E64500; font-size: 11px; font-weight: 700; }
+      .ora12 { fill: #E64500; font-size: 12px; font-weight: 700; }
+      .grn   { fill: #00A847; font-size: 11px; font-weight: 700; }
+      .red   { fill: #E5484D; font-size: 11px; font-weight: 700; }
+      .frk   { fill: #9747FF; font-size: 12px; font-weight: 700; }
+      .big   { fill: #FF4D00; font-size: 44px; font-weight: 700; }
+      .box   { fill: none; stroke: #8B949E; stroke-width: 1.2; }
+      .abox  { fill: #FF4D00; fill-opacity: 0.06; stroke: #FF4D00; stroke-width: 1.4; }
+      .rbox  { fill: #E5484D; fill-opacity: 0.06; stroke: #E5484D; stroke-width: 1.2; }
+      .gbox  { fill: #00A847; fill-opacity: 0.06; stroke: #00A847; stroke-width: 1.2; }
+      .fbox  { fill: #9747FF; fill-opacity: 0.04; stroke: #9747FF; stroke-width: 1.2; stroke-dasharray: 4 4; }
+      .grp   { fill: none; stroke: #8B949E; stroke-width: 1; stroke-dasharray: 3 4; }
+      .ln    { fill: none; stroke: #8B949E; stroke-width: 1.2; }
+      .aln   { fill: none; stroke: #FF4D00; stroke-width: 1.4; }
+      .rln   { fill: none; stroke: #E5484D; stroke-width: 1.2; }
+      .gln   { fill: none; stroke: #00A847; stroke-width: 1.3; }
+      .fln   { fill: none; stroke: #9747FF; stroke-width: 1.2; }
+      .dash  { stroke-dasharray: 5 5; }
+      .life  { fill: none; stroke: #8B949E; stroke-width: 1; stroke-dasharray: 2 5; }
+    </style>
+  </defs>
+  <!-- Transparent background on purpose: reads on GitHub light and dark. -->
+  <rect x="30" y="30" width="410" height="260" rx="8" class="abox"/>
+  <rect x="460" y="30" width="410" height="260" rx="8" class="box"/>
+  <text x="48" y="58" class="ttl">BASE SEPOLIA</text>
+  <text x="48" y="76" class="sm">real testnet, no real money</text>
+  <text x="478" y="58" class="ttl">CONTROLLED</text>
+  <text x="478" y="76" class="sm">MODE=simulated seller, or no network</text>
+  <circle cx="52" cy="108" r="3" fill="#FF4D00"/>
+  <text x="64" y="112" class="txt">public facilitator, x402.org</text>
+  <circle cx="52" cy="136" r="3" fill="#FF4D00"/>
+  <text x="64" y="140" class="txt">test USDC from the Circle faucet</text>
+  <circle cx="52" cy="164" r="3" fill="#FF4D00"/>
+  <text x="64" y="168" class="txt">manual, with-module, with-wdk-native</text>
+  <circle cx="52" cy="192" r="3" fill="#FF4D00"/>
+  <text x="64" y="196" class="txt">6 payments of 0.02 USDC settled</text>
+  <circle cx="52" cy="220" r="3" fill="#FF4D00"/>
+  <text x="64" y="224" class="txt">3rd attempt blocked on each client</text>
+  <circle cx="52" cy="248" r="3" fill="#FF4D00"/>
+  <text x="64" y="252" class="txt">rerun with same store: 0 signatures</text>
+  <circle cx="482" cy="108" r="3" fill="#8B949E"/>
+  <text x="494" y="112" class="txt">policy cases on Core: 8 of 8</text>
+  <circle cx="482" cy="136" r="3" fill="#8B949E"/>
+  <text x="494" y="140" class="txt">all suites, npm test: 100 of 100</text>
+  <circle cx="482" cy="164" r="3" fill="#8B949E"/>
+  <text x="494" y="168" class="txt">one copy of wdk-wallet (beta.28)</text>
+  <circle cx="482" cy="192" r="3" fill="#8B949E"/>
+  <text x="494" y="196" class="txt">native smoke on Node 22.23.5,</text>
+  <text x="494" y="224" class="txt">Node 24.22.3 and Bare 1.39.0</text>
+  <circle cx="482" cy="248" r="3" fill="#8B949E"/>
+  <text x="494" y="252" class="txt">types and style: clean</text>
+  <text x="450" y="322" class="sm" text-anchor="middle">Real payments are on Base Sepolia. Policy rejections, concurrency and recovery</text>
+  <text x="450" y="340" class="sm" text-anchor="middle">need failures on demand, so they are tested in the controlled setup.</text>
+</svg>
