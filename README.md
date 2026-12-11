@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-  <sub>Node · SQLite with <code>node:sqlite</code> · <code>@x402/core</code> 2.33.0 · <code>viem</code> · module and forks installed from <code>pnpm pack</code> tarballs</sub>
+  <sub>Node · SQLite with <code>node:sqlite</code> · <code>@x402/core</code> 2.33.0 · <code>viem</code> · module and forks installed from <code>npm pack</code> tarballs</sub>
 </p>
 
 <p align="center">
@@ -34,7 +34,7 @@
 
 <p>
   The demo for <a href="https://github.com/SpaceUY/wdk-protocol-x402-evm"><code>wdk-protocol-x402-evm</code></a>, the x402 buyer module for
-  WDK wallets. It installs the module from a tarball (<code>pnpm pack</code>), like any other app would, and puts
+  WDK wallets. It installs the module from a tarball (<code>npm pack</code>), like any other app would, and puts
   it to work against a real paid API: a seller that charges for <code>GET /report</code>, a SQLite spend store, and
   three clients that run the same scenario. One pays by hand, one uses the module, one uses the module inside
   WDK Core with a real WDK account.
@@ -133,7 +133,7 @@ signatures: 2
 </table>
 
 <p>
-  Besides the real payments: 102 demo tests, 8 policy cases on WDK Core and a smoke test of the native protocol on
+  Besides the real payments: 100 demo tests, 8 policy cases on WDK Core and a smoke test of the native protocol on
   Node 22, Node 24 and Bare (see <a href="#also-tested-in-a-controlled-setup">Also tested</a>). To repeat the
   Base Sepolia run, see <a href="#repeat-the-base-sepolia-run">Repeat the Base Sepolia run</a>.
 </p>
@@ -209,7 +209,7 @@ The `paymentId`s are fixed per client. Running a client again with the same `STO
 `GET /report` costs 0.02 USDC (`20000` units) on Base Sepolia. Without payment it answers `402` with the offer. With a valid payment it answers `200` with the report and the receipt (`PAYMENT-RESPONSE` header and `receipt` in the body). It never answers with a redirect.
 
 ```bash
-pnpm install --frozen-lockfile
+npm ci
 cp .env.example .env        # set PAY_TO to a test wallet address
 node --env-file=.env seller-api/index.js
 curl -i http://localhost:4021/report   # 402 + PAYMENT-REQUIRED header
@@ -236,18 +236,18 @@ The seller only receives money: it needs `PAY_TO` (an address) and no private ke
 
 ## Install the module from a tarball
 
-The demo consumes the module like a third party would: from the tarball of `pnpm pack`, never from its source. No `.tgz` is committed and `package.json` has no path of this machine.
+The demo consumes the module like a third party would: from the tarball of `npm pack`, never from its source. No `.tgz` is committed and `package.json` has no path of this machine.
 
 ```bash
-pnpm install --frozen-lockfile
-pnpm run install:module   # pnpm pack of ../wdk-protocol-x402-evm into .pack/ (ignored by git), then pnpm add without saving
+npm ci
+npm run install:module   # npm pack ../wdk-protocol-x402-evm into .pack/ (ignored by git), then npm install --no-save
 ```
 
-Run it again after every change in the module. `pnpm install` removes the module, because it is not in `package.json`.
+Run it again after every change in the module. `npm ci` or a plain `npm install` removes the module, because it is not in `package.json`.
 
 ## Client with the module
 
-`clients/with-module.ts` creates the client with a declarative config (networks, rules, budget, SQLite store, events) and runs the scenario above. Node 24 runs the `.ts` file directly, with no build. `pnpm run typecheck` checks it against the types of the installed package.
+`clients/with-module.ts` creates the client with a declarative config (networks, rules, budget, SQLite store, events) and runs the scenario above. Node 24 runs the `.ts` file directly, with no build. `npm run typecheck` checks it against the types of the installed package.
 
 ```bash
 # the seller from the previous section running, and in .env: BUYER_PRIVATE_KEY, RPC_URL, SELLER_URL, PAY_TO
@@ -256,7 +256,7 @@ node --env-file=.env clients/with-module.ts
 
 `clients/demo-account.ts` is a small stand-in for the WDK account (a viem account with the key of `BUYER_PRIVATE_KEY`). A real app passes its WDK account instead.
 
-Tests: `pnpm test`, with Node 24 because the client tests run the `.ts` files directly. `clients/with-module.test.js` runs the client against the simulated seller and a fake RPC, and needs the module installed with `pnpm run install:module` first. `seller-api/codec-compat.test.js` imports the buyer module source from `../wdk-protocol-x402-evm` (test only), so both repos must sit side by side with their dependencies installed.
+Tests: `npm test`, with Node 24 because the client tests run the `.ts` files directly. `clients/with-module.test.js` runs the client against the simulated seller and a fake RPC, and needs the module installed with `npm run install:module` first. `seller-api/codec-compat.test.js` imports the buyer module source from `../wdk-protocol-x402-evm` (test only), so both repos must sit side by side with their dependencies installed.
 
 ## Client on WDK Core
 
@@ -265,9 +265,9 @@ Tests: `pnpm test`, with Node 24 because the client tests run the `.ts` files di
 It needs the forks and the module installed from tarballs, because Core with `getX402Protocol` is not published yet:
 
 ```bash
-pnpm install --frozen-lockfile
-pnpm run install:forks   # pnpm pack of ../wdk, ../wdk-wallet, ../wdk-policies and ../wdk-protocol-x402-evm into .pack/, plus @tetherto/wdk-wallet-evm from the registry, in one pnpm add without saving
-pnpm run check:single-wallet   # one copy only
+npm ci
+npm run install:forks   # npm pack of ../wdk, ../wdk-wallet, ../wdk-policies and ../wdk-protocol-x402-evm into .pack/, plus @tetherto/wdk-wallet-evm from npm, in one npm install --no-save
+npm ls @tetherto/wdk-wallet --all   # one copy only, deduped under the other packages
 ```
 
 Run it again after a change in any of them. `install:forks` also installs the module, so `install:module` is not needed. Running either of them after the other removes what the first one installed.
@@ -279,11 +279,11 @@ node --env-file=.env clients/with-wdk-native.ts
 
 The seed phrase comes only from `BUYER_SEED_PHRASE`; use a throwaway test one. A new seed is a new account, with no USDC. The client prints `buyer address: 0x...` to stderr (stdout keeps the format above): send it Base Sepolia USDC (at least 0.04 for the two payments) and run it again. If `.env` sets `STORE_PATH` for another client, change it or remove it for this one.
 
-`clients/with-wdk-native.test.js` runs it against the simulated seller and a fake RPC. It needs `pnpm run install:forks` first and does not need funds.
+`clients/with-wdk-native.test.js` runs it against the simulated seller and a fake RPC. It needs `npm run install:forks` first and does not need funds.
 
 ## Client by hand
 
-`clients/manual.ts` does the same as `with-module.ts` without the module. It reads the 402 with the x402 SDK, applies the rules (origin, recipient, 0.02 per payment, 0.05 per day), reserves in the SQLite store, signs with the account, sends the payment and records the result. It imports nothing from `wdk-protocol-x402-evm`, so it runs without `pnpm run install:module`.
+`clients/manual.ts` does the same as `with-module.ts` without the module. It reads the 402 with the x402 SDK, applies the rules (origin, recipient, 0.02 per payment, 0.05 per day), reserves in the SQLite store, signs with the account, sends the payment and records the result. It imports nothing from `wdk-protocol-x402-evm`, so it runs without `npm run install:module`.
 
 ```bash
 # same .env as with-module.ts; Node 24 runs the .ts file directly
@@ -292,14 +292,14 @@ node --env-file=.env clients/manual.ts
 
 Running it again with the same store prints what is stored, without paying or signing.
 
-`clients/manual.test.js` runs it against the simulated seller and a fake RPC, and does not need the module. `pnpm run typecheck` does need it, because the account type of `clients/demo-account.ts` comes from the module package.
+`clients/manual.test.js` runs it against the simulated seller and a fake RPC, and does not need the module. `npm run typecheck` does need it, because the account type of `clients/demo-account.ts` comes from the module package.
 
 ## Policy cases on WDK Core
 
-`controlled-cases/native/` shows, with tests, the two policy evaluations of an x402 payment on Core (`authorizePayment` and `signTypedData`) and that without policies the limits of the module still apply. Each case uses the real Core, a `wdk-wallet-evm` account, `wdk-policies`, the SQLite store and the simulated seller, with a fake RPC and a throwaway seed. It needs `pnpm run install:forks` first and no funds:
+`controlled-cases/native/` shows, with tests, the two policy evaluations of an x402 payment on Core (`authorizePayment` and `signTypedData`) and that without policies the limits of the module still apply. Each case uses the real Core, a `wdk-wallet-evm` account, `wdk-policies`, the SQLite store and the simulated seller, with a fake RPC and a throwaway seed. It needs `npm run install:forks` first and no funds:
 
 ```bash
-pnpm run test:native
+npm run test:native
 ```
 
 `setup.js` builds one case. A Core middleware wraps `signTypedData` of the raw account **before** `WdkPolicies.attach`, so the signature counter sits under the policies and counts only what a policy let through. Every rejection is checked for three things: signatures, rows in the store and requests to the seller that carry a payment (the first request, which only asks for the price, is not one).
@@ -312,13 +312,13 @@ pnpm run test:native
 
 ## Forks: one wallet copy and the Node/Bare smoke
 
-Core finds the `X402Protocol` base class with `instanceof`. If two copies of `@tetherto/wdk-wallet` are installed, `instanceof` fails without any error and the protocol is not found. After `pnpm run install:forks`:
+Core finds the `X402Protocol` base class with `instanceof`. If two copies of `@tetherto/wdk-wallet` are installed, `instanceof` fails without any error and the protocol is not found. After `npm run install:forks`:
 
 ```bash
-pnpm run check:single-wallet   # fails, listing the copies, if @tetherto/wdk-wallet is installed more than once
+npm run check:single-wallet   # fails, listing the copies, if @tetherto/wdk-wallet is installed more than once
 ```
 
-`pnpm add` has no `--no-save`, so `install:forks` and `install:module` put `package.json` and `pnpm-lock.yaml` back after installing and keep no path of this machine. `@tetherto/wdk-wallet-evm` asks the registry for `@tetherto/wdk-wallet` `1.0.0-beta.28` exactly; npm merged that request with the fork tarball of the same version, pnpm does not, and there would be two copies. While it installs, `install:forks` adds a pnpm override to `pnpm-workspace.yaml` that sends every request to the fork tarball, and then restores the file. `verifyDepsBeforeRun: false` in that file keeps `pnpm run` from pruning the packages that were installed without saving. `check:single-wallet` is the guard: it reads `node_modules` and fails if more than one copy is reachable.
+No `overrides` are used: `@tetherto/wdk-wallet-evm` asks for `@tetherto/wdk-wallet` `1.0.0-beta.28` exactly and the fork has that same version, so npm keeps one copy. An `overrides` entry for the tarball would write a path of this machine into `package.json`, and `install:forks` uses `--no-save` so that `package.json` stays clean. `check:single-wallet` is the guard if that stops being true.
 
 `controlled-cases/native-smoke.js` registers `X402ProtocolEvm`, the real protocol of the module, with `wdk.registerProtocol`, asks for it with `getX402Protocol` and calls `authorizePayment` twice: with a policy that allows it (1 signature) and with one that denies the signature (`rejected` with `POLICY_DENIED`, the policy error kept as the cause, 0 signatures and the reservation released). It also checks that `structuredClone` keeps a `bigint`, which `wdk-policies` relies on in every call. It uses no Node-only module, so it runs on both runtimes, with a throwaway seed and no network:
 
@@ -327,7 +327,7 @@ node controlled-cases/native-smoke.js     # Node 22.21 or newer, and Node 24
 bare controlled-cases/native-smoke.js     # Bare for desktop
 ```
 
-Install Bare outside this project (for example `pnpm add -g bare`, or in a folder of its own): `pnpm add bare` here would remove the forks. `scripts/check-single-wallet.test.js` runs the check against two small projects, one with a single wallet and one with a second copy.
+Install Bare outside this project (for example `npm install -g bare`, or in a folder of its own): `npm install --no-save bare` here would remove the forks. `scripts/check-single-wallet.test.js` runs the check against two small projects, one with a single wallet and one with a second copy.
 
 ## Also tested in a controlled setup
 
@@ -341,15 +341,15 @@ Install Bare outside this project (for example `pnpm add -g bare`, or in a folde
 
 "Controlled" means a simulated seller and facilitator (`MODE=simulated`) or no network at all: no real chain and no money. Real payments run on Base Sepolia; policy rejections and concurrency or recovery cases run in a controlled setup, because they require triggering failures on demand.
 
-**Controlled setup** (Node 22.23.5; the forks and the module installed from tarballs with `pnpm run install:forks`):
+**Controlled setup** (Node 22.23.5; the forks and the module installed from tarballs with `npm run install:forks`):
 
 | What | Where it ran | How to repeat | Result |
 | --- | --- | --- | --- |
-| The three forks and the module, one copy of the wallet | local, from tarballs | `pnpm run check:single-wallet` | one copy: `@tetherto/wdk-wallet` 1.0.0-beta.28 |
-| Policy cases on WDK Core (deny by origin, deny the signature, default-deny, not registered, no policies) | controlled, simulated seller | `pnpm run test:native` | 8 of 8 |
-| `with-wdk-native.ts` against the simulated seller: two payments and a third blocked before signing; a second run with the same store signs nothing | controlled, simulated seller | `pnpm test` | 102 of 102 |
+| The three forks and the module, one copy of the wallet | local, from tarballs | `npm run check:single-wallet` | one copy: `@tetherto/wdk-wallet` 1.0.0-beta.28 |
+| Policy cases on WDK Core (deny by origin, deny the signature, default-deny, not registered, no policies) | controlled, simulated seller | `npm run test:native` | 8 of 8 |
+| `with-wdk-native.ts` against the simulated seller: two payments and a third blocked before signing; a second run with the same store signs nothing | controlled, simulated seller | `npm test` | 100 of 100 |
 | `native-smoke.js` with the real `X402ProtocolEvm`: allowed payment signs once, a denied signature gives `POLICY_DENIED` with 0 signatures | Node 22.23.5, Node 24.22.3, Bare 1.39.0 | `node` / `bare controlled-cases/native-smoke.js` | OK on the three |
-| Types and style | local | `pnpm run typecheck`, `pnpm run lint` | clean |
+| Types and style | local | `npm run typecheck`, `npm run lint` | clean |
 
 The native protocol and its policies run on Node and on Bare with the same `native-smoke.js`. The full HTTP client is covered in [Scope and known limits](#scope-and-known-limits).
 
@@ -368,7 +368,7 @@ Fund two new test wallets with Base Sepolia USDC and put `PAY_TO`, `BUYER_PRIVAT
   </tr>
   <tr>
     <td valign="top"><strong>Forks not published</strong></td>
-    <td><code>with-wdk-native.ts</code> and the native cases need the three forks installed from tarballs with <code>pnpm run install:forks</code>.</td>
+    <td><code>with-wdk-native.ts</code> and the native cases need the three forks installed from tarballs with <code>npm run install:forks</code>.</td>
   </tr>
   <tr>
     <td valign="top"><strong>Bare</strong></td>

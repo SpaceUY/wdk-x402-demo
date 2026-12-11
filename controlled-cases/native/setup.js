@@ -1,5 +1,5 @@
 // Builds one native case: Core, a real wallet-evm account, wdk-policies, the SQLite store of the demo and the simulated seller.
-import { existsSync, mkdtempSync, realpathSync, rmSync } from 'node:fs'
+import { existsSync, lstatSync, mkdtempSync, rmSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -91,8 +91,8 @@ const close = (server) => new Promise((resolve) => {
 export async function createNativeCase ({ policies, allowedOrigins } = {}) {
   for (const name of ['@tetherto/wdk', '@tetherto/wdk-policies', '@tetherto/wdk-wallet-evm', 'wdk-protocol-x402-evm']) {
     const installed = join(DEMO_DIR, 'node_modules', name)
-    if (!existsSync(installed) || !realpathSync(installed).startsWith(join(DEMO_DIR, 'node_modules'))) {
-      throw new Error(`${name} must be installed from tarballs (not linked): run "pnpm run install:forks" first`)
+    if (!existsSync(installed) || lstatSync(installed).isSymbolicLink()) {
+      throw new Error(`${name} must be installed from tarballs (not linked): run "npm run install:forks" first`)
     }
   }
 

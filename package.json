@@ -4,7 +4,6 @@
   "private": true,
   "description": "Demo for wdk-protocol-x402-evm: seller API, clients and controlled cases.",
   "type": "module",
-  "packageManager": "pnpm@12.15.0",
   "scripts": {
     "seller": "node seller-api/index.js",
     "install:module": "node scripts/install-module.js",

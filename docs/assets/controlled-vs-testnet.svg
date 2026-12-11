@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 370" width="900" height="370" role="img" aria-labelledby="controlled-vs-testnet-title controlled-vs-testnet-desc">
   <title id="controlled-vs-testnet-title">What ran on Base Sepolia and what ran in a controlled setup</title>
-  <desc id="controlled-vs-testnet-desc">Base Sepolia: public x402 facilitator, test USDC, the three clients, six payments of 0.02 USDC, third attempt blocked per client, rerun with zero signatures. Controlled: simulated seller and facilitator or no network; policy cases on WDK Core 8 of 8, pnpm test 102 of 102, one wallet copy, and the native smoke on Node 22.23.5, Node 24.22.3 and Bare 1.39.0.</desc>
+  <desc id="controlled-vs-testnet-desc">Base Sepolia: public x402 facilitator, test USDC, the three clients, six payments of 0.02 USDC, third attempt blocked per client, rerun with zero signatures. Controlled: simulated seller and facilitator or no network; policy cases on WDK Core 8 of 8, npm test 100 of 100, one wallet copy, and the native smoke on Node 22.23.5, Node 24.22.3 and Bare 1.39.0.</desc>
   <defs>
     <filter id="glow" x="-20%" y="-40%" width="140%" height="180%">
       <feGaussianBlur stdDeviation="1.8" result="blur"/>
@@ -62,7 +62,7 @@
   <circle cx="482" cy="108" r="3" fill="#8B949E"/>
   <text x="494" y="112" class="txt">policy cases on Core: 8 of 8</text>
   <circle cx="482" cy="136" r="3" fill="#8B949E"/>
-  <text x="494" y="140" class="txt">all suites, pnpm test: 102 of 102</text>
+  <text x="494" y="140" class="txt">all suites, npm test: 100 of 100</text>
   <circle cx="482" cy="164" r="3" fill="#8B949E"/>
   <text x="494" y="168" class="txt">one copy of wdk-wallet (beta.28)</text>
   <circle cx="482" cy="192" r="3" fill="#8B949E"/>

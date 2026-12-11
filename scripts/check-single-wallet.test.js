@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -47,49 +47,5 @@ describe('check-single-wallet.js', () => {
     expect(error.stderr).toContain('found 2')
     expect(error.stderr).toContain('1.0.0-beta.27')
     expect(error.stderr).toContain('1.0.0-beta.28')
-  })
-})
-
-// pnpm layout: the packages live in node_modules/.pnpm/<id>/node_modules, and node_modules/<name> and the dependencies of each package are links to them.
-function createPnpmProject ({ coreUsesSecondWallet }) {
-  const store = join(projectDir, 'node_modules', '.pnpm')
-  const place = (id, name, version) => {
-    const dir = join(store, id, 'node_modules', name)
-    mkdirSync(dir, { recursive: true })
-    writeFileSync(join(dir, 'package.json'), JSON.stringify({ name, version }))
-    return dir
-  }
-  const link = (target, path) => {
-    mkdirSync(join(path, '..'), { recursive: true })
-    symlinkSync(target, path, 'junction')
-  }
-  const wallet = place('wallet@28', WALLET, '1.0.0-beta.28')
-  const secondWallet = place('wallet@27', WALLET, '1.0.0-beta.27')
-  const core = place('core@1', 'core', '1.0.0')
-  link(coreUsesSecondWallet ? secondWallet : wallet, join(store, 'core@1', 'node_modules', WALLET))
-  link(wallet, join(projectDir, 'node_modules', WALLET))
-  link(core, join(projectDir, 'node_modules', 'core'))
-  place('wallet@old', WALLET, '0.0.1')
-}
-
-describe('check-single-wallet.js with the pnpm layout', () => {
-  it('counts one copy when the wallet is linked from several places, and ignores a leftover nothing reaches', async () => {
-    createPnpmProject({ coreUsesSecondWallet: false })
-
-    const { stdout } = await check()
-
-    expect(stdout).toContain('One copy of @tetherto/wdk-wallet')
-    expect(stdout).toContain('1.0.0-beta.28')
-    expect(stdout).not.toContain('0.0.1')
-  })
-
-  it('fails when a package links to a second copy of the wallet', async () => {
-    createPnpmProject({ coreUsesSecondWallet: true })
-
-    const error = await check().then(() => null, (failure) => failure)
-
-    expect(error.code).toBe(1)
-    expect(error.stderr).toContain('found 2')
-    expect(error.stderr).toContain('1.0.0-beta.27')
   })
 })
