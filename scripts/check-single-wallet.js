@@ -1,32 +1,40 @@
 // Fails when @tetherto/wdk-wallet is installed more than once. Core finds the X402Protocol base class with instanceof,
 // so a second copy breaks the protocol lookup without any error.
-import { execFileSync } from 'node:child_process'
-import { relative, resolve } from 'node:path'
+import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
+import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const NAME = '@tetherto/wdk-wallet'
 const projectDir = resolve(process.argv[2] ?? fileURLToPath(new URL('..', import.meta.url)))
 
-// npm sets npm_execpath when it runs a script; going through node avoids spawning npm.cmd on Windows.
-if (!process.env.npm_execpath) throw new Error('Run it with "npm run check:single-wallet"')
-
-// npm ls exits with 1 for problems that do not matter here (--no-save packages show up as extraneous), so its output is read anyway.
-let output
-try {
-  output = execFileSync(process.execPath, [process.env.npm_execpath, 'ls', NAME, '--all', '--json', '--long'], { cwd: projectDir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
-} catch (error) {
-  output = error.stdout
-}
-
-// A deduped copy shows under every package that uses it, but always with the same path.
+// Walks the packages the project can reach, following the links of node_modules, so it reads the pnpm layout
+// (the dependencies of a package are its siblings in node_modules/.pnpm/<id>/node_modules) and the npm one alike.
+// Leftovers that nothing reaches, such as a package that `pnpm add` leaves in .pnpm, do not count.
+// A copy is a distinct real path: the same package reached from several places counts once.
 const copies = new Map()
-const collect = (node) => {
-  for (const [name, dependency] of Object.entries(node.dependencies ?? {})) {
-    if (name === NAME && dependency.path) copies.set(dependency.path, dependency.version)
-    collect(dependency)
+const seen = new Set()
+
+const packagesIn = (nodeModules) => readdirSync(nodeModules).flatMap((entry) => {
+  if (entry.startsWith('.')) return []
+  if (entry.startsWith('@')) return readdirSync(join(nodeModules, entry)).map((name) => join(nodeModules, entry, name))
+  return [join(nodeModules, entry)]
+})
+
+const visit = (nodeModules) => {
+  for (const packageDir of packagesIn(nodeModules)) {
+    const real = realpathSync(packageDir)
+    if (seen.has(real)) continue
+    seen.add(real)
+    const name = basename(dirname(real)).startsWith('@') ? `${basename(dirname(real))}/${basename(real)}` : basename(real)
+    if (name === NAME) copies.set(real, JSON.parse(readFileSync(join(real, 'package.json'), 'utf8')).version)
+    const siblings = dirname(name.includes('/') ? dirname(real) : real)
+    for (const next of [join(real, 'node_modules'), siblings]) if (basename(next) === 'node_modules' && existsSync(next)) visit(next)
   }
 }
-collect(JSON.parse(output))
+
+const root = join(projectDir, 'node_modules')
+if (!existsSync(root)) throw new Error(`No node_modules in ${projectDir}: install the dependencies first`)
+visit(root)
 
 const list = [...copies].map(([path, version]) => `  ${version} at ${relative(projectDir, path) || '.'}`).join('\n')
 if (copies.size !== 1) {

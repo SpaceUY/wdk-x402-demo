@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process'
-import { existsSync, lstatSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -65,8 +65,8 @@ async function runClient () {
 beforeAll(async () => {
   for (const name of ['@tetherto/wdk', '@tetherto/wdk-wallet-evm', 'wdk-protocol-x402-evm']) {
     const installed = join(DEMO_DIR, 'node_modules', name)
-    if (!existsSync(installed) || lstatSync(installed).isSymbolicLink()) {
-      throw new Error(`${name} must be installed from tarballs (not linked): run "npm run install:forks" first`)
+    if (!existsSync(installed) || !realpathSync(installed).startsWith(join(DEMO_DIR, 'node_modules'))) {
+      throw new Error(`${name} must be installed from tarballs (not linked): run "pnpm run install:forks" first`)
     }
   }
 
