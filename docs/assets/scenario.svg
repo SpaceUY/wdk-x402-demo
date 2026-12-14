@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 430" width="900" height="430" role="img" aria-labelledby="scenario-title scenario-desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 340" width="900" height="340" role="img" aria-labelledby="scenario-title scenario-desc">
   <title id="scenario-title">Demo scenario: two payments of 0.02 USDC settle, the third is blocked by a 0.05 USDC daily cap</title>
-  <desc id="scenario-desc">Three calls to GET /report at 0.02 USDC with a daily cap of 0.05 USDC. Attempts 1 and 2 settle with one signature each. Attempt 3 would reach 0.06, above the cap, so it is blocked with DAILY_BUDGET_EXCEEDED before signing. The client prints signatures: 2. A rerun with the same store prints the same lines and signatures: 0.</desc>
+  <desc id="scenario-desc">Three calls to GET /report at 0.02 USDC with a daily cap of 0.05 USDC. Attempts 1 and 2 settle with one signature each. Attempt 3 would reach 0.06, above the cap, so it is blocked with DAILY_BUDGET_EXCEEDED before signing. A rerun with the same store prints the same lines and signatures: 0.</desc>
   <defs>
     <filter id="glow" x="-20%" y="-40%" width="140%" height="180%">
       <feGaussianBlur stdDeviation="1.8" result="blur"/>
@@ -24,6 +24,8 @@
       .grn   { fill: #00A847; font-size: 11px; font-weight: 700; }
       .red   { fill: #E5484D; font-size: 11px; font-weight: 700; }
       .frk   { fill: #9747FF; font-size: 12px; font-weight: 700; }
+      .bgrn  { fill: #00A847; font-size: 44px; font-weight: 700; }
+      .bred  { fill: #E5484D; font-size: 34px; font-weight: 700; }
       .big   { fill: #FF4D00; font-size: 44px; font-weight: 700; }
       .box   { fill: none; stroke: #8B949E; stroke-width: 1.2; }
       .abox  { fill: #FF4D00; fill-opacity: 0.06; stroke: #FF4D00; stroke-width: 1.4; }
@@ -41,42 +43,31 @@
     </style>
   </defs>
   <!-- Transparent background on purpose: reads on GitHub light and dark. -->
-  <text x="450" y="34" class="lbl" text-anchor="middle">GET /report · 0.02 USDC per call · daily cap 0.05 USDC</text>
-  <rect x="60.0" y="60" width="256" height="18" rx="3" fill="#00A847" fill-opacity="0.55"/>
-  <rect x="320.00000000000006" y="60" width="256" height="18" rx="3" fill="#00A847" fill-opacity="0.55"/>
-  <rect x="580.0000000000001" y="60" width="260" height="18" rx="3" fill="#E5484D" fill-opacity="0.08" stroke="#E5484D" stroke-width="1.2" stroke-dasharray="4 3"/>
-  <line x1="710" y1="50" x2="710" y2="88" stroke="#FF4D00" stroke-width="2"/>
-  <text x="710" y="102" class="ora" text-anchor="middle">daily cap 0.05</text>
-  <text x="60" y="48" class="sm" text-anchor="middle">0.00</text>
-  <text x="320" y="48" class="sm" text-anchor="middle">0.02</text>
-  <text x="580" y="48" class="sm" text-anchor="middle">0.04</text>
-  <text x="840" y="48" class="sm" text-anchor="middle">0.06</text>
-  <rect x="60" y="116" width="250" height="84" rx="8" class="gbox"/>
-  <text x="74" y="138" class="lbl">ATTEMPT 1</text>
-  <text x="296" y="138" class="grn" text-anchor="end">settled</text>
-  <text x="74" y="162" class="txt">0.02 USDC</text>
-  <text x="74" y="179" class="sm">1 signature</text>
-  <rect x="320" y="116" width="250" height="84" rx="8" class="gbox"/>
-  <text x="334" y="138" class="lbl">ATTEMPT 2</text>
-  <text x="556" y="138" class="grn" text-anchor="end">settled</text>
-  <text x="334" y="162" class="txt">0.04 USDC spent today</text>
-  <text x="334" y="179" class="sm">1 signature</text>
-  <rect x="580" y="116" width="250" height="84" rx="8" class="rbox"/>
-  <text x="594" y="138" class="lbl">ATTEMPT 3</text>
-  <text x="816" y="138" class="red" text-anchor="end">blocked</text>
-  <text x="594" y="162" class="txt">DAILY_BUDGET_EXCEEDED</text>
-  <text x="594" y="179" class="sm">before signing · 0 signatures</text>
-  <rect x="30" y="226" width="520" height="120" rx="8" class="box"/>
-  <text x="44" y="248" class="lbl">FIRST RUN</text>
-  <text x="44" y="272" class="code">attempt 1 | with-module-1 | settled | 0.02 USDC tx=0x...</text>
-  <text x="44" y="289" class="code">attempt 2 | with-module-2 | settled | 0.02 USDC tx=0x...</text>
-  <text x="44" y="306" class="code">attempt 3 | with-module-3 | blocked | DAILY_BUDGET_EXCEEDED</text>
-  <text x="44" y="323" class="ora">signatures: 2</text>
-  <rect x="570" y="226" width="300" height="120" rx="8" class="abox"/>
-  <text x="584" y="248" class="lbl">RERUN, SAME STORE_PATH</text>
-  <text x="584" y="276" class="txt">Same three lines, read from</text>
-  <text x="584" y="293" class="txt">the SQLite store.</text>
-  <text x="584" y="323" class="ora">signatures: 0</text>
-  <text x="450" y="378" class="sm" text-anchor="middle">Each client has its own budget id and store file, so the three runs never mix.</text>
-  <text x="450" y="396" class="sm" text-anchor="middle">paymentIds are fixed: manual-1..3, with-module-1..3, with-wdk-native-1..3.</text>
+  <text x="450" y="30" class="lbl" text-anchor="middle">ONE SCENARIO · THREE CALLS TO GET /report · 0.02 USDC EACH · DAILY CAP 0.05 USDC</text>
+  <rect x="20" y="52" width="270" height="150" rx="10" class="gbox"/>
+  <text x="38" y="78" class="lbl">ATTEMPT 1</text>
+  <text x="155" y="136" class="bgrn" text-anchor="middle">0.02</text>
+  <text x="155" y="164" class="grn" text-anchor="middle">settled</text>
+  <text x="155" y="184" class="sm" text-anchor="middle">1 signature</text>
+  <rect x="315" y="52" width="270" height="150" rx="10" class="gbox"/>
+  <text x="333" y="78" class="lbl">ATTEMPT 2</text>
+  <text x="450" y="136" class="bgrn" text-anchor="middle">0.04</text>
+  <text x="450" y="164" class="grn" text-anchor="middle">settled</text>
+  <text x="450" y="184" class="sm" text-anchor="middle">1 signature · spent today</text>
+  <rect x="610" y="52" width="270" height="150" rx="10" class="rbox"/>
+  <text x="628" y="78" class="lbl">ATTEMPT 3</text>
+  <text x="745" y="136" class="bred" text-anchor="middle">BLOCKED</text>
+  <text x="745" y="164" class="red" text-anchor="middle">DAILY_BUDGET_EXCEEDED</text>
+  <text x="745" y="184" class="sm" text-anchor="middle">before signing · 0 signatures</text>
+  <rect x="20" y="226" width="286" height="16" rx="3" fill="#00A847" fill-opacity="0.6"/>
+  <rect x="313" y="226" width="286" height="16" rx="3" fill="#00A847" fill-opacity="0.6"/>
+  <rect x="606" y="226" width="274" height="16" rx="3" fill="none" stroke="#E5484D" stroke-dasharray="4 3"/>
+  <line x1="737" y1="218" x2="737" y2="250" stroke="#FF4D00" stroke-width="2"/>
+  <text x="737" y="266" class="ora" text-anchor="middle">daily cap 0.05</text>
+  <text x="20" y="266" class="sm">0.00</text>
+  <text x="309" y="266" class="sm" text-anchor="middle">0.02</text>
+  <text x="600" y="266" class="sm" text-anchor="middle">0.04</text>
+  <text x="880" y="266" class="sm" text-anchor="end">0.06</text>
+  <rect x="20" y="288" width="860" height="38" rx="8" class="abox" stroke-dasharray="5 4"/>
+  <text x="450" y="312" class="ora" text-anchor="middle">Run it again with the same store: same three lines, 0 signatures. Nobody pays twice.</text>
 </svg>
