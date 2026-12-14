@@ -12,7 +12,7 @@ What was run to check the demo, and how to repeat it. The [README](../README.md)
   />
 </p>
 
-On 2026-12-11, `manual.ts`, `with-module.ts` and `with-wdk-native.ts` each made three calls to `GET /report` at 0.02 USDC with a daily cap of 0.05. Each one settled two payments and blocked the third with `DAILY_BUDGET_EXCEEDED` **before signing**. Run again with the same store, each printed the same lines and `signatures: 0`: nobody paid twice.
+On 2026-12-11, `manual.ts`, `with-module.ts` and `with-wdk-native.ts` each made three calls to `GET /report` at 0.02 USDC with a daily cap of 0.05. Each one settled two payments and blocked the third with `DAILY_BUDGET_EXCEEDED` **before signing**. Run again with the same store, each printed the same lines and `signatures: 0`: nothing was signed again.
 
 | Client | Payment | Transaction |
 |---|---|---|

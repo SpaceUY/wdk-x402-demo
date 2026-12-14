@@ -69,5 +69,5 @@
   <text x="600" y="266" class="sm" text-anchor="middle">0.04</text>
   <text x="880" y="266" class="sm" text-anchor="end">0.06</text>
   <rect x="20" y="288" width="860" height="38" rx="8" class="abox" stroke-dasharray="5 4"/>
-  <text x="450" y="312" class="ora" text-anchor="middle">Run it again with the same store: same three lines, 0 signatures. Nobody pays twice.</text>
+  <text x="450" y="312" class="ora" text-anchor="middle">Run it again with the same store: same three lines, 0 signatures.</text>
 </svg>

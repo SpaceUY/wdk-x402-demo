@@ -1,7 +1,7 @@
 <p align="center">
   <img
     src="docs/assets/hero.svg"
-    alt="WDK x402 · wdk-x402-demo · pay for an API call, rules before the signature, never pay twice, 5x less code · built by SpaceDev"
+    alt="WDK x402 · wdk-x402-demo · pay for an API call, rules before the signature, one signature per payment, 5x less code · built by SpaceDev"
     width="900"
   />
 </p>
@@ -86,7 +86,7 @@
       over the limit stops there: nothing signed, nothing spent.
     </td>
     <td width="33%" valign="top">
-      <strong>A retry never pays twice</strong><br><br>
+      <strong>A retry does not sign again</strong><br><br>
       The same <code>paymentId</code> and store return what was already recorded, even after a restart.
     </td>
     <td width="33%" valign="top">
@@ -150,6 +150,8 @@ signatures: <n>
 | `released` | the kind of evidence that closed it |
 | `free` | `no payment required` |
 | `error` | the message of an error that happened before any payment |
+
+`settled` means the seller's receipt said so; the client does not look the hash up on chain (in `simulated` mode the hash is made up). `free` means the seller did not answer `402`, whatever the status.
 
 `signatures: <n>` counts the `signed` events of this run.
 
@@ -311,6 +313,18 @@ Install Bare outside this project (for example `npm install -g bare`, or in a fo
   <tr>
     <td valign="top"><strong>Public RPC</strong></td>
     <td>With Base Sepolia's public RPC, one run with a freshly funded account returned <code>NO_FUNDED_NETWORK</code>; the next one worked. The cause was not determined.</td>
+  </tr>
+  <tr>
+    <td valign="top"><strong>Reconciling with the public RPC</strong></td>
+    <td><code>https://sepolia.base.org</code>, the <code>RPC_URL</code> of <code>.env.example</code>, answers <code>eth_getLogs</code> only for ranges of up to 200 blocks, and the module searches the last 50,000. With it, a <code>pending</code> payment whose authorization was used cannot be confirmed and stays <code>pending</code>, with its budget reserved, until it is reconciled with an RPC that allows the range. One that expired unused is still released.</td>
+  </tr>
+  <tr>
+    <td valign="top"><strong>Accounts</strong></td>
+    <td>Only plain key accounts (EOAs) were tested: the <code>viem</code> private-key account of <code>manual.ts</code> and <code>with-module.ts</code>, and the <code>wdk-wallet-evm</code> seed account of <code>with-wdk-native.ts</code>. Smart accounts (ERC-4337) were not tested.</td>
+  </tr>
+  <tr>
+    <td valign="top"><strong>Policies and middlewares</strong></td>
+    <td>A middleware registered before <code>WdkPolicies.attach</code> that returns a new account skips both policies. The counter in <code>controlled-cases/native/setup.js</code> modifies the account in place, so the policies still apply.</td>
   </tr>
 </table>
 
