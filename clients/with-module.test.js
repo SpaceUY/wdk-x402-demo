@@ -55,9 +55,9 @@ async function runClient () {
 }
 
 beforeAll(async () => {
-  const installed = join(DEMO_DIR, 'node_modules', 'wdk-protocol-x402-evm')
+  const installed = join(DEMO_DIR, 'node_modules', '@space-uy/wdk-protocol-x402-evm')
   if (!existsSync(installed) || lstatSync(installed).isSymbolicLink()) {
-    throw new Error('wdk-protocol-x402-evm must be installed from the npm pack tarball (not linked): run "npm run install:module" first')
+    throw new Error('@space-uy/wdk-protocol-x402-evm must be installed from the npm pack tarball (not linked): run "npm run install:module" first')
   }
 
   facilitator = createSimulatedFacilitator(loadConfig({ PAY_TO, MODE: 'simulated' }))

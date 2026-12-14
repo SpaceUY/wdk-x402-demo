@@ -4,8 +4,8 @@ import { dirname } from 'node:path'
 import WDK, { type WdkAccount } from '@tetherto/wdk'
 import WalletManagerEvm, { type WalletAccountEvm } from '@tetherto/wdk-wallet-evm'
 import { formatUnits } from 'viem'
-import { ASSET_CATALOG, createRpcChainView, createX402Client } from 'wdk-protocol-x402-evm'
-import { X402ProtocolEvm, createNativeAuthorizer } from 'wdk-protocol-x402-evm/native'
+import { ASSET_CATALOG, createRpcChainView, createX402Client } from '@space-uy/wdk-protocol-x402-evm'
+import { X402ProtocolEvm, createNativeAuthorizer } from '@space-uy/wdk-protocol-x402-evm/native'
 
 import { createSqliteSpendStore } from '../sqlite-store/create-sqlite-spend-store.js'
 

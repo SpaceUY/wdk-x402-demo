@@ -200,7 +200,7 @@ The seller only receives money: it needs `PAY_TO` (an address) and no private ke
 
 ## Install the module from a tarball
 
-The demo consumes the module like a third party would: from the tarball of `npm pack`, never from its source. No `.tgz` is committed and `package.json` has no path of this machine.
+The demo consumes the module (`@space-uy/wdk-protocol-x402-evm`) like a third party would: from the tarball of `npm pack`, never from its source. No `.tgz` is committed and `package.json` has no path of this machine.
 
 ```bash
 npm ci

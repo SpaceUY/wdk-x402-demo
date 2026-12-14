@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 
 import { formatUnits } from 'viem'
-import { ASSET_CATALOG, createRpcChainView, createX402Client } from 'wdk-protocol-x402-evm'
+import { ASSET_CATALOG, createRpcChainView, createX402Client } from '@space-uy/wdk-protocol-x402-evm'
 
 import { createSqliteSpendStore } from '../sqlite-store/create-sqlite-spend-store.js'
 import { createDemoAccount } from './demo-account.ts'

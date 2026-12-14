@@ -63,7 +63,7 @@ async function runClient () {
 }
 
 beforeAll(async () => {
-  for (const name of ['@tetherto/wdk', '@tetherto/wdk-wallet-evm', 'wdk-protocol-x402-evm']) {
+  for (const name of ['@tetherto/wdk', '@tetherto/wdk-wallet-evm', '@space-uy/wdk-protocol-x402-evm']) {
     const installed = join(DEMO_DIR, 'node_modules', name)
     if (!existsSync(installed) || lstatSync(installed).isSymbolicLink()) {
       throw new Error(`${name} must be installed from tarballs (not linked): run "npm run install:forks" first`)
