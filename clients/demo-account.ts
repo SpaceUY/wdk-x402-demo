@@ -1,6 +1,6 @@
 import { createPublicClient, erc20Abi, http } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts'
-import type { createX402Client } from 'wdk-protocol-x402-evm'
+import type { createX402Client } from '@space-uy/wdk-protocol-x402-evm'
 
 // The package does not export its account type, so it is taken from the config of createX402Client.
 type NetworkConfig = Parameters<typeof createX402Client>[0]['networks'][number]

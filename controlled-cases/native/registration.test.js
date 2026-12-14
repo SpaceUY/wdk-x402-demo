@@ -1,5 +1,5 @@
 import { PolicyViolationError } from '@tetherto/wdk-policies'
-import { X402ProtocolEvm } from 'wdk-protocol-x402-evm/native'
+import { X402ProtocolEvm } from '@space-uy/wdk-protocol-x402-evm/native'
 import { recoverTypedDataAddress } from 'viem'
 
 import { LABEL, allowPayments, createNativeCase } from './setup.js'

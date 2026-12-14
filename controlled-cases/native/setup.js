@@ -8,8 +8,8 @@ import { fileURLToPath } from 'node:url'
 import WDK from '@tetherto/wdk'
 import WdkPolicies from '@tetherto/wdk-policies'
 import WalletManagerEvm from '@tetherto/wdk-wallet-evm'
-import { ASSET_CATALOG, createRpcChainView, createX402Client } from 'wdk-protocol-x402-evm'
-import { X402ProtocolEvm, createNativeAuthorizer } from 'wdk-protocol-x402-evm/native'
+import { ASSET_CATALOG, createRpcChainView, createX402Client } from '@space-uy/wdk-protocol-x402-evm'
+import { X402ProtocolEvm, createNativeAuthorizer } from '@space-uy/wdk-protocol-x402-evm/native'
 
 import { loadConfig } from '../../seller-api/config.js'
 import { createSellerServer } from '../../seller-api/server.js'
@@ -89,7 +89,7 @@ const close = (server) => new Promise((resolve) => {
  * @param {string[]} [options.allowedOrigins] Origins the module rules allow. Defaults to the seller's.
  */
 export async function createNativeCase ({ policies, allowedOrigins } = {}) {
-  for (const name of ['@tetherto/wdk', '@tetherto/wdk-policies', '@tetherto/wdk-wallet-evm', 'wdk-protocol-x402-evm']) {
+  for (const name of ['@tetherto/wdk', '@tetherto/wdk-policies', '@tetherto/wdk-wallet-evm', '@space-uy/wdk-protocol-x402-evm']) {
     const installed = join(DEMO_DIR, 'node_modules', name)
     if (!existsSync(installed) || lstatSync(installed).isSymbolicLink()) {
       throw new Error(`${name} must be installed from tarballs (not linked): run "npm run install:forks" first`)
