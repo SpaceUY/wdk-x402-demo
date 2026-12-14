@@ -1,13 +1,13 @@
 <p align="center">
   <img
     src="docs/assets/hero.svg"
-    alt="WDK x402 · wdk-x402-demo · 6/6 verified on-chain, 0 double payments, 0 ETH for the buyer, 5x less code · built by SpaceDev"
+    alt="WDK x402 · wdk-x402-demo · pay for an API call, rules before the signature, never pay twice, 5x less code · built by SpaceDev"
     width="900"
   />
 </p>
 
 <p align="center">
-  <strong>Six real x402 payments on Base Sepolia, all six verified on-chain, none needing ETH from the buyer. Nobody paid twice, and the third attempt of every client stopped before anything was signed.</strong>
+  <strong>An API that charges per call, and a WDK wallet that pays for it on its own, inside limits you set. Same call, three ways to integrate, 5× less code with the module.</strong>
 </p>
 
 <p align="center">
@@ -33,16 +33,17 @@
 ## What this is
 
 <p>
-  The demo for <a href="https://github.com/SpaceUY/wdk-protocol-x402-evm"><code>wdk-protocol-x402-evm</code></a>, the x402 buyer module for
-  WDK wallets. It installs the module from a tarball (<code>npm pack</code>), like any other app would, and puts
-  it to work against a real paid API: a seller that charges for <code>GET /report</code>, a SQLite spend store, and
-  three clients that run the same scenario. One pays by hand, one uses the module, one uses the module inside
-  WDK Core with a real WDK account.
+  A paid API and a wallet that pays for it by itself. The seller charges 0.02 USDC for <code>GET /report</code>;
+  the buyer, a WDK account, reads the price, checks it against its rules and pays, all inside one
+  <code>client.fetch</code>. The demo is the working example of
+  <a href="https://github.com/SpaceUY/wdk-protocol-x402-evm"><code>wdk-protocol-x402-evm</code></a>, the x402 buyer
+  module for WDK wallets, installed from a tarball (<code>npm pack</code>) like any other app would.
 </p>
 
 <p>
-  Everything below runs against the public x402 facilitator with test USDC. Cases that cannot be triggered on
-  demand on a real network (a policy veto, a lost response, parallel calls) are covered by controlled cases.
+  It runs the same scenario three times: a client written by hand, one that uses the module, and one that uses the
+  module inside WDK Core with a real WDK account. Reading the three side by side shows what the module takes off an
+  integrator's hands.
 </p>
 
 <table>
@@ -75,54 +76,18 @@
   the wallet. The plan and the owner of each folder are in the module repo: <code>docs/task-split.md</code>.
 </p>
 
-## Proof on Base Sepolia
-
-<p align="center">
-  <img
-    src="docs/assets/evidence.svg"
-    alt="Base Sepolia proof: 6 of 6 transactions verified on-chain, 0 double payments, 0 ETH needed by the buyer, 5x less code with the module (269 to 53 lines), and the third attempt of every client blocked before signing"
-    width="900"
-  />
-</p>
-
-<p>
-  On 2026-12-11, <code>manual.ts</code>, <code>with-module.ts</code> and <code>with-wdk-native.ts</code> each made
-  three calls to <code>GET /report</code> at 0.02 USDC with a daily cap of 0.05. Each one settled two payments and
-  blocked the third with <code>DAILY_BUDGET_EXCEEDED</code> <strong>before signing</strong>. Run again with the same
-  store, each printed the same lines and <code>signatures: 0</code>: nobody paid twice.
-</p>
-
-| Client | Payment | Transaction |
-|---|---|---|
-| `manual.ts` | `manual-1` | [0xd3a00d29…887aac57](https://sepolia.basescan.org/tx/0xd3a00d29b5af308801f49e360435698b3c44cdb3fe7d16c6b42b5018887aac57) |
-| `manual.ts` | `manual-2` | [0x1b83db50…3d1d4404](https://sepolia.basescan.org/tx/0x1b83db50295bb65cbcc7cf6af30f6e6722f23a1edfccdc23254ca1a53d1d4404) |
-| `with-module.ts` | `with-module-1` | [0xb6f882f7…48f6a162](https://sepolia.basescan.org/tx/0xb6f882f749f39ee09e28aa82f73e4557fdf7132e9b7e4603dbb6d25448f6a162) |
-| `with-module.ts` | `with-module-2` | [0x32eea8e3…489618af](https://sepolia.basescan.org/tx/0x32eea8e37f48c7226d64b5b75a853cc55828ce88cc0ff95d38fb9915489618af) |
-| `with-wdk-native.ts` | `with-wdk-native-1` | [0x9db9a6de…2725d270](https://sepolia.basescan.org/tx/0x9db9a6de13bfa507371bb05d974926ddd21246437f3d2a22f65f123f2725d270) |
-| `with-wdk-native.ts` | `with-wdk-native-2` | [0x3397e257…91706ed0](https://sepolia.basescan.org/tx/0x3397e2573940539a8c1c6a7af2e3a00710f9f41bda589b8aaa76b02a91706ed0) |
-
-All six transactions are on a public block explorer, and each one was checked: status success, a USDC transfer of 20000 units (0.02) from the buyer to `PAY_TO`, and an `AuthorizationUsed` event with the nonce kept in the store. The facilitator sent the transactions, not the buyer, so the buyer needs no ETH.
-
-This is what a `with-module.ts` run printed (hashes shortened):
-
-```
-attempt 1 | with-module-1 | settled | 0.02 USDC tx=0xb6f882f7…48f6a162
-attempt 2 | with-module-2 | settled | 0.02 USDC tx=0x32eea8e3…489618af
-attempt 3 | with-module-3 | blocked | DAILY_BUDGET_EXCEEDED
-signatures: 2
-```
+## What you get
 
 <table>
   <tr>
     <td width="33%" valign="top">
       <strong>Money moves only when the rules allow it</strong><br><br>
-      Origin, recipient, per-payment cap, validity and daily budget are checked before a signature exists. The
-      blocked attempt left no signature and no spent budget behind.
+      Origin, recipient, per-payment cap, validity and daily budget are checked before a signature exists. A call
+      over the limit stops there: nothing signed, nothing spent.
     </td>
     <td width="33%" valign="top">
       <strong>A retry never pays twice</strong><br><br>
-      The same <code>paymentId</code> and store return what was already recorded. Reruns of all three clients
-      signed nothing.
+      The same <code>paymentId</code> and store return what was already recorded, even after a restart.
     </td>
     <td width="33%" valign="top">
       <strong>Same call, three integrations</strong><br><br>
@@ -133,9 +98,8 @@ signatures: 2
 </table>
 
 <p>
-  Besides the real payments: 100 demo tests, 8 policy cases on WDK Core and a smoke test of the native protocol on
-  Node 22, Node 24 and Bare (see <a href="#also-tested-in-a-controlled-setup">Also tested</a>). To repeat the
-  Base Sepolia run, see <a href="#repeat-the-base-sepolia-run">Repeat the Base Sepolia run</a>.
+  The buyer needs no ETH: the facilitator sends the transaction. The demo runs on Base Sepolia with test USDC.
+  What was run and how to repeat it is in <a href="docs/evidence.md">docs/evidence.md</a>.
 </p>
 
 ## The three clients
@@ -329,36 +293,6 @@ bare controlled-cases/native-smoke.js     # Bare for desktop
 
 Install Bare outside this project (for example `npm install -g bare`, or in a folder of its own): `npm install --no-save bare` here would remove the forks. `scripts/check-single-wallet.test.js` runs the check against two small projects, one with a single wallet and one with a second copy.
 
-## Also tested in a controlled setup
-
-<p align="center">
-  <img
-    src="docs/assets/controlled-vs-testnet.svg"
-    alt="What ran on Base Sepolia (real testnet) and what ran in a controlled setup (simulated seller or no network)"
-    width="900"
-  />
-</p>
-
-"Controlled" means a simulated seller and facilitator (`MODE=simulated`) or no network at all: no real chain and no money. Real payments run on Base Sepolia; policy rejections and concurrency or recovery cases run in a controlled setup, because they require triggering failures on demand.
-
-**Controlled setup** (Node 22.23.5; the forks and the module installed from tarballs with `npm run install:forks`):
-
-| What | Where it ran | How to repeat | Result |
-| --- | --- | --- | --- |
-| The three forks and the module, one copy of the wallet | local, from tarballs | `npm run check:single-wallet` | one copy: `@tetherto/wdk-wallet` 1.0.0-beta.28 |
-| Policy cases on WDK Core (deny by origin, deny the signature, default-deny, not registered, no policies) | controlled, simulated seller | `npm run test:native` | 8 of 8 |
-| `with-wdk-native.ts` against the simulated seller: two payments and a third blocked before signing; a second run with the same store signs nothing | controlled, simulated seller | `npm test` | 100 of 100 |
-| `native-smoke.js` with the real `X402ProtocolEvm`: allowed payment signs once, a denied signature gives `POLICY_DENIED` with 0 signatures | Node 22.23.5, Node 24.22.3, Bare 1.39.0 | `node` / `bare controlled-cases/native-smoke.js` | OK on the three |
-| Types and style | local | `npm run typecheck`, `npm run lint` | clean |
-
-The native protocol and its policies run on Node and on Bare with the same `native-smoke.js`. The full HTTP client is covered in [Scope and known limits](#scope-and-known-limits).
-
-## Repeat the Base Sepolia run
-
-Setup of the run above: 2026-12-11, Node 22.23.5, seller in `MODE=public` with the `https://x402.org/facilitator` facilitator, test USDC from the Circle faucet, a new test wallet for each of the two buyer kinds.
-
-Fund two new test wallets with Base Sepolia USDC and put `PAY_TO`, `BUYER_PRIVATE_KEY` and `BUYER_SEED_PHRASE` in `.env` (see `.env.example`), start `node --env-file=.env seller-api/index.js` and run each client with its own store, for example `STORE_PATH=./data/manual.sqlite node --env-file=.env clients/manual.ts`.
-
 ## Scope and known limits
 
 <table>
@@ -395,6 +329,5 @@ The demo exercises the whole proposal, which is made of five repositories. The f
 ## Team
 
 <p>
-  Built by <strong>SpaceDev</strong>. Testnet and test wallets only (Base Sepolia): never put a real key in
-  <code>.env</code>. This is not an official Tether project.
+  Built by <strong>SpaceDev</strong>. This is not an official Tether project.
 </p>
