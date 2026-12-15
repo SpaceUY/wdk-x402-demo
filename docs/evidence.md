@@ -47,6 +47,31 @@ Both transactions: status success, sent by the facilitator to USDC with `transfe
 
 How the signer calls were counted: the public run used a temporary copy of `with-safe.ts`, with the same config and store, that wrapped `SeedSignerEvm.prototype.signTypedData` of `@tetherto/wdk-wallet-evm/signers` (the owner's key, below the Safe account) with a counter and printed it after each attempt. The count was 1 after the first attempt, 2 after the second and still 2 after the third. The copy also stopped the run if an attempt did not settle, so that no new payment was signed while another one was uncertain; it was not needed. `signatures: 2` in the output is the module's `signed` event, which is emitted after the signer returns.
 
+### A Safe pays on Core, with policies
+
+On 2026-12-15, `with-safe-native.ts` made the same three calls from the same Safe, registered on WDK Core and governed by `WdkPolicies`, with its own budget (`safe-native`) and store. It settled two payments and blocked the third with `DAILY_BUDGET_EXCEEDED` before the owner's signer was called.
+
+| Client | Payment | Transaction |
+|---|---|---|
+| `with-safe-native.ts` | `with-safe-native-1` | [0xaef4fbb4…fd26751c](https://sepolia.basescan.org/tx/0xaef4fbb42076f419cec1acf449cab6a0e1007ae8b11e60d644ddc754fd26751c) |
+| `with-safe-native.ts` | `with-safe-native-2` | [0x03bddc90…1ae293e5](https://sepolia.basescan.org/tx/0x03bddc90a4b9cf969a6634b894a01e52a25c4c9e1f0644363966abe21ae293e5) |
+
+Both transactions: status success, sent by the facilitator to USDC with `transferWithAuthorization` (the `v,r,s` overload), a USDC `Transfer` of 20000 units from the Safe to `PAY_TO`, and an `AuthorizationUsed` event whose authorizer is the Safe, with the nonce kept in the store. Run again with the same store, it printed the same lines and `signatures: 0`.
+
+How it was measured: as in the Safe run above, the public run used a temporary copy of `with-safe-native.ts`, with the same config and store, that wrapped `SeedSignerEvm.prototype.signTypedData` (the owner's key, below the Safe account and the policies) with a counter, printed it after each attempt, and stopped if an attempt did not settle. Before paying, the copy checked that the `safe-native` budget had no entries and that the account from Core is governed: a `signTypedData` to another recipient and an `authorizePayment` from another origin were both denied with `PolicyViolationError` (`GOVERNED_BUT_UNMATCHED`) and the counter stayed at 0. Output of the run (hashes shortened):
+
+```
+preflight | store ./data/safe-native.sqlite | safe-native entries: 0
+preflight | signTypedData to another recipient | denied: <unknown> / GOVERNED_BUT_UNMATCHED | owner signer calls: 0
+preflight | authorizePayment from another origin | denied: <unknown> / GOVERNED_BUT_UNMATCHED | owner signer calls: 0
+attempt 1 | with-safe-native-1 | settled | 0.02 USDC tx=0xaef4fbb4…fd26751c | owner signer calls so far: 1
+attempt 2 | with-safe-native-2 | settled | 0.02 USDC tx=0x03bddc90…1ae293e5 | owner signer calls so far: 2
+attempt 3 | with-safe-native-3 | blocked | DAILY_BUDGET_EXCEEDED | owner signer calls so far: 2
+signatures: 2
+```
+
+Policy vetoes were checked with zero calls to the owner's signer in two places: in the preflight of this public run (the two denied operations above, against the real Safe and policies) and in the controlled cases of `controlled-cases/native/safe.test.js`, which use the same counter for a denied origin (`authorizePayment`) and a denied signature (`signTypedData`). No real payment was used to provoke a veto.
+
 ### Repeat the Base Sepolia run
 
 Setup of the run above: 2026-12-11, Node 22.23.5, seller in `MODE=public` with the `https://x402.org/facilitator` facilitator, test USDC from the Circle faucet, a new test wallet for each of the two buyer kinds.

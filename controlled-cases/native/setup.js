@@ -1,4 +1,4 @@
-// Builds one native case: Core, a real wallet-evm account, wdk-policies, the SQLite store of the demo and the simulated seller.
+// Builds one native case: Core, a real wallet-evm account (or a Safe account), wdk-policies, the SQLite store of the demo and the simulated seller.
 import { existsSync, lstatSync, mkdtempSync, rmSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url'
 import WDK from '@tetherto/wdk'
 import WdkPolicies from '@tetherto/wdk-policies'
 import WalletManagerEvm from '@tetherto/wdk-wallet-evm'
+import { SeedSignerEvm } from '@tetherto/wdk-wallet-evm/signers'
+import WalletManagerEvmErc4337 from '@tetherto/wdk-wallet-evm-erc-4337'
 import { ASSET_CATALOG, createRpcChainView, createX402Client } from '@space-uy/wdk-protocol-x402-evm'
 import { X402ProtocolEvm, createNativeAuthorizer } from '@space-uy/wdk-protocol-x402-evm/native'
 
@@ -29,6 +31,14 @@ const MAX_PER_PAYMENT = 20_000n
 const DAILY_LIMIT = 50_000n
 const ENOUGH_BALANCE = 10n ** 9n // 1000 USDC in minimum units
 const USDC = ASSET_CATALOG[0].contract
+
+// Counts at the owner's key, below any account and policy: both the EOA and the Safe account sign through SeedSignerEvm.
+let ownerSignerCalls = 0
+const signWithKey = SeedSignerEvm.prototype.signTypedData
+SeedSignerEvm.prototype.signTypedData = function (typedData) {
+  ownerSignerCalls++
+  return signWithKey.call(this, typedData)
+}
 
 /** Rules that let the seller's payments through: a policy that allows both operations. */
 export const allowPayments = (sellerOrigin) => ({
@@ -54,11 +64,13 @@ export const allowPayments = (sellerOrigin) => ({
   ]
 })
 
-// Answers what the wallet and the balance check ask (chain id and the balanceOf eth_call), in a batch or alone, and refuses everything else.
+// Answers what the wallet and the balance check ask (chain id, code at the Safe so it counts as deployed, and the balanceOf eth_call),
+// in a batch or alone, and refuses everything else.
 function createFakeRpc () {
   const results = {
     eth_chainId: '0x14a34',
     net_version: '84532',
+    eth_getCode: '0x6080',
     eth_call: '0x' + ENOUGH_BALANCE.toString(16).padStart(64, '0')
   }
   return createServer((req, res) => {
@@ -87,9 +99,10 @@ const close = (server) => new Promise((resolve) => {
  * @param {Object} [options]
  * @param {(info: { sellerOrigin: string }) => object[]} [options.policies] Policies to attach. Without them the account is not governed.
  * @param {string[]} [options.allowedOrigins] Origins the module rules allow. Defaults to the seller's.
+ * @param {boolean} [options.safe] Pays from a deployed Safe (wdk-wallet-evm-erc-4337) instead of a plain account.
  */
-export async function createNativeCase ({ policies, allowedOrigins } = {}) {
-  for (const name of ['@tetherto/wdk', '@tetherto/wdk-policies', '@tetherto/wdk-wallet-evm', '@space-uy/wdk-protocol-x402-evm']) {
+export async function createNativeCase ({ policies, allowedOrigins, safe = false } = {}) {
+  for (const name of ['@tetherto/wdk', '@tetherto/wdk-policies', '@tetherto/wdk-wallet-evm', '@tetherto/wdk-wallet-evm-erc-4337', '@space-uy/wdk-protocol-x402-evm']) {
     const installed = join(DEMO_DIR, 'node_modules', name)
     if (!existsSync(installed) || lstatSync(installed).isSymbolicLink()) {
       throw new Error(`${name} must be installed from tarballs (not linked): run "npm run install:forks" first`)
@@ -111,9 +124,13 @@ export async function createNativeCase ({ policies, allowedOrigins } = {}) {
   const store = createSqliteSpendStore(storePath)
 
   const signed = []
+  const ownerSignerCallsBefore = ownerSignerCalls
   const wrapped = new WeakSet()
+  const provider = `http://127.0.0.1:${rpcPort}`
   const wdk = new WDK(WDK.getRandomSeedPhrase())
-    .registerWallet(BLOCKCHAIN, WalletManagerEvm, { provider: `http://127.0.0.1:${rpcPort}` })
+    .registerWallet(BLOCKCHAIN, ...(safe
+      ? [WalletManagerEvmErc4337, { chainId: 84532, provider, safeModulesVersion: '0.3.0' }]
+      : [WalletManagerEvm, { provider }]))
     // Registered before the policies are attached: it wraps the raw signer, so it only sees the signatures a policy let through.
     .registerMiddleware(BLOCKCHAIN, (account) => {
       if (wrapped.has(account)) return
@@ -168,6 +185,8 @@ export async function createNativeCase ({ policies, allowedOrigins } = {}) {
   return {
     /** Every EIP-3009 signature the raw account made: {typedData, signature}. */
     signed,
+    /** Calls that reached the owner's key in this case. */
+    ownerSignerCalls: () => ownerSignerCalls - ownerSignerCallsBefore,
     getAccount,
     /** Registers the protocol on the account of that index, with the rules of this case. */
     registerProtocol: async (index = 0) => (await getAccount(index)).registerProtocol(LABEL, X402ProtocolEvm, { network: NETWORK, assets: ASSET_CATALOG, rules, budget }),
