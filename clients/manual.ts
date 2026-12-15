@@ -145,7 +145,7 @@ const CLOCK_SKEW_SECONDS = 10
 
 // Step 3a: everything the app is about to pay, as plain data. This is what gets stored and checked.
 function buildIntent (paymentId: string, target: URL, option: Option, payer: string) {
-  const validAfter = Math.floor(Date.now() / 1000) - CLOCK_SKEW_SECONDS
+  const signedAt = Math.floor(Date.now() / 1000)
   return {
     paymentId,
     origin: target.origin,
@@ -155,8 +155,9 @@ function buildIntent (paymentId: string, target: URL, option: Option, payer: str
     payer,
     payTo: option.payTo,
     amount: option.amount,
-    validAfter,
-    validBefore: validAfter + Math.min(option.maxTimeoutSeconds, MAX_VALIDITY_SECONDS),
+    validAfter: signedAt - CLOCK_SKEW_SECONDS,
+    // Counted from the moment of signing, so the clock margin never eats the validity the offer asked for.
+    validBefore: signedAt + Math.min(option.maxTimeoutSeconds, MAX_VALIDITY_SECONDS),
     nonce: '0x' + toHex(crypto.getRandomValues(new Uint8Array(32)))
   }
 }

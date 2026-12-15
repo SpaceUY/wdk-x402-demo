@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 
+import { decodePaymentSignatureHeader, encodePaymentRequiredHeader } from '@x402/core/http'
 import { verifyTypedData } from 'viem'
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts'
 
@@ -121,7 +122,8 @@ describe('manual.ts (every step written by hand)', () => {
 
     for (const { authorization, signature } of authorizations) {
       expect(authorization.from).toBe(buyer)
-      expect(Number(authorization.validBefore) - Number(authorization.validAfter)).toBeLessThanOrEqual(300)
+      // 300 s of validity plus the 10 s clock margin before signing.
+      expect(Number(authorization.validBefore) - Number(authorization.validAfter)).toBeLessThanOrEqual(310)
       const valid = await verifyTypedData({
         address: buyer,
         signature,
@@ -180,6 +182,34 @@ describe('manual.ts (every step written by hand)', () => {
       expect(lostFacilitator.settlements).toHaveLength(2)
     } finally {
       await close(lostSeller)
+    }
+  })
+
+  it('never signs an authorization that is already expired, even for an offer of a few seconds', async () => {
+    const received = [] // { validBefore, receivedAt } of each authorization the seller gets
+    const shortSeller = createServer((req, res) => {
+      const header = req.headers['payment-signature']
+      if (header) {
+        const { validBefore } = decodePaymentSignatureHeader(header).payload.authorization
+        received.push({ validBefore: Number(validBefore), receivedAt: Math.floor(Date.now() / 1000) })
+        res.writeHead(500)
+        return res.end()
+      }
+      const offer = {
+        x402Version: 2,
+        resource: { url: `http://${req.headers.host}/report` },
+        accepts: [{ scheme: 'exact', network: 'eip155:84532', asset: '0x036CbD53842c5426634e7929541eC2318f3dCF7e', amount: '20000', payTo: PAY_TO, maxTimeoutSeconds: 5, extra: { name: 'USDC', version: '2' } }]
+      }
+      res.writeHead(402, { 'PAYMENT-REQUIRED': encodePaymentRequiredHeader(offer) })
+      res.end('{}')
+    })
+    try {
+      const shortEnv = { ...env, SELLER_URL: `http://127.0.0.1:${await listen(shortSeller)}/report`, STORE_PATH: join(tempDir, 'short.sqlite') }
+      await runClient(shortEnv)
+      expect(received.length).toBeGreaterThan(0)
+      for (const { validBefore, receivedAt } of received) expect(validBefore).toBeGreaterThan(receivedAt)
+    } finally {
+      await close(shortSeller)
     }
   })
 
