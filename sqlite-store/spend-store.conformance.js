@@ -1,4 +1,4 @@
-// Copied from wdk-protocol-x402-evm tests/spend-store.conformance.js @ fc2160c (main). Re-copy when that file changes.
+// Copied from wdk-protocol-x402-evm tests/spend-store.conformance.js @ 3d9f1b8 (fix/store-conformance-same-key-concurrency). Re-copy when that file changes.
 // Conformance suite for any SpendStore. A2 runs it on memory, A4 runs it on SQLite.
 // `createStore` returns a fresh, empty store (sync or async) for every test.
 
@@ -34,6 +34,11 @@ const limits = (overrides = {}) => ({
 const KEY = { budgetId: 'b1', paymentId: 'p1' }
 const SETTLEMENT = { kind: 'settlement', txHash: '0x' + 'ab'.repeat(32) }
 
+/** Starts `count` calls at once, without waiting for one before the next. */
+const race = (count, call) => Promise.all(Array.from({ length: count }, (_, i) => call(i)))
+/** How many results have each outcome, e.g. { won: 1, existing: 4 }. */
+const tally = (results) => results.reduce((count, { outcome }) => ({ ...count, [outcome]: (count[outcome] ?? 0) + 1 }), {})
+
 export function runSpendStoreConformance (name, createStore) {
   describe(`SpendStore conformance: ${name}`, () => {
     let store
@@ -61,13 +66,30 @@ export function runSpendStoreConformance (name, createStore) {
         expect(result.entry.fingerprint).toBe('fp-1')
       })
 
-      it('lets only one of two competing reservations win', async () => {
-        const tight = limits({ dailyLimit: 20_000n })
-        const [a, b] = await Promise.all([
-          store.reservePending(entry({ paymentId: 'pA' }), tight),
-          store.reservePending(entry({ paymentId: 'pB' }), tight)
-        ])
-        expect([a.outcome, b.outcome].sort()).toEqual(['limit_exceeded', 'won'])
+      it('lets only as many competing reservations win as the daily limit allows', async () => {
+        const tight = limits({ dailyLimit: 60_000n })
+        const results = await race(10, (i) => store.reservePending(entry({ paymentId: `p${i}` }), tight))
+        expect(tally(results)).toEqual({ won: 3, limit_exceeded: 7 })
+        for (const { outcome, code } of results) if (outcome !== 'won') expect(code).toBe('DAILY_BUDGET_EXCEEDED')
+      })
+
+      describe('with the same key at the same time', () => {
+        const expectOneWinner = async (results, loser) => {
+          expect(tally(results)).toEqual({ won: 1, [loser]: results.length - 1 })
+          const { entry: winner } = results.find(({ outcome }) => outcome === 'won')
+          for (const result of results) expect(result.entry).toEqual(winner)
+          expect(await store.get(KEY)).toEqual(winner)
+        }
+
+        it('gives one won and existing to the rest when the fingerprint is the same', async () => {
+          const results = await race(5, () => store.reservePending(entry(), limits()))
+          await expectOneWinner(results, 'existing')
+        })
+
+        it('gives one won and conflict to the rest when the fingerprints differ', async () => {
+          const results = await race(5, (i) => store.reservePending(entry({ fingerprint: `fp-${i}` }), limits()))
+          await expectOneWinner(results, 'conflict')
+        })
       })
 
       it('rejects with NO_FUNDED_NETWORK when the free balance is too low', async () => {
@@ -189,6 +211,14 @@ export function runSpendStoreConformance (name, createStore) {
         await reserve()
         await expect(store.confirm(KEY, EXPIRY)).rejects.toThrow()
         await expect(store.release(KEY, SETTLEMENT)).rejects.toThrow()
+      })
+
+      it('lets only one of a simultaneous confirm and release finish', async () => {
+        await reserve()
+        const results = await Promise.allSettled([store.confirm(KEY, SETTLEMENT), store.release(KEY, EXPIRY)])
+        expect(results.map(({ status }) => status).sort()).toEqual(['fulfilled', 'rejected'])
+        const { value: finished } = results.find(({ status }) => status === 'fulfilled')
+        expect(await store.get(KEY)).toEqual(finished)
       })
 
       it('throws on an unknown key', async () => {
