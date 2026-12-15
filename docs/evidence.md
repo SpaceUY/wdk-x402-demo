@@ -34,6 +34,19 @@ attempt 3 | with-module-3 | blocked | DAILY_BUDGET_EXCEEDED
 signatures: 2
 ```
 
+### A Safe pays
+
+On 2026-12-15, `with-safe.ts` made the same three calls from a deployed 1-of-1 Safe (`0xc6A1C9A8E2DC4d2449EcFA9Ee06AbF398AA4dDab`, Safe 1.4.1) with the same facilitator. It settled two payments and blocked the third with `DAILY_BUDGET_EXCEEDED` before signing: the owner's signer was called twice in total.
+
+| Client | Payment | Transaction |
+|---|---|---|
+| `with-safe.ts` | `with-safe-1` | [0x0936f7c9…fe40e3bf](https://sepolia.basescan.org/tx/0x0936f7c9035a2d57951fe16fbe9304a4c3024e806e123730fe03af9dfe40e3bf) |
+| `with-safe.ts` | `with-safe-2` | [0xef264f0c…0f69de8](https://sepolia.basescan.org/tx/0xef264f0c2938155d39fc4f7aeefa7bcfd5b8559ac70cfe4479704e0120f69de8) |
+
+Both transactions: status success, sent by the facilitator to USDC with `transferWithAuthorization` (the `v,r,s` overload), a USDC `Transfer` of 20000 units from the Safe to `PAY_TO`, and an `AuthorizationUsed` event whose authorizer is the Safe, with the nonce kept in the store. Run again with the same store, it printed the same lines and `signatures: 0`.
+
+How the signer calls were counted: the public run used a temporary copy of `with-safe.ts`, with the same config and store, that wrapped `SeedSignerEvm.prototype.signTypedData` of `@tetherto/wdk-wallet-evm/signers` (the owner's key, below the Safe account) with a counter and printed it after each attempt. The count was 1 after the first attempt, 2 after the second and still 2 after the third. The copy also stopped the run if an attempt did not settle, so that no new payment was signed while another one was uncertain; it was not needed. `signatures: 2` in the output is the module's `signed` event, which is emitted after the signer returns.
+
 ### Repeat the Base Sepolia run
 
 Setup of the run above: 2026-12-11, Node 22.23.5, seller in `MODE=public` with the `https://x402.org/facilitator` facilitator, test USDC from the Circle faucet, a new test wallet for each of the two buyer kinds.

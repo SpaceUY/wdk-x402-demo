@@ -169,6 +169,7 @@ The `paymentId`s are fixed per client. Running a client again with the same `STO
 | `manual.ts` | `manual-1` to `-3` | `manual` | `./data/manual.sqlite` |
 | `with-module.ts` | `with-module-1` to `-3` | `with-module` | `./data/with-module.sqlite` |
 | `with-wdk-native.ts` | `with-wdk-native-1` to `-3` | `native` | `./data/native.sqlite` |
+| `with-safe.ts` | `with-safe-1` to `-3` | `with-safe` | `./data/with-safe.sqlite` |
 
 ## Seller API
 
@@ -224,6 +225,20 @@ node --env-file=.env clients/with-module.ts
 
 Tests: `npm test`, with Node 24 because the client tests run the `.ts` files directly. `clients/with-module.test.js` runs the client against the simulated seller and a fake RPC, and needs the module installed with `npm run install:module` first. `seller-api/codec-compat.test.js` imports the buyer module source from `../wdk-protocol-x402-evm` (test only), so both repos must sit side by side with their dependencies installed.
 
+### Variant: paying from a Safe
+
+`clients/with-safe.ts` is a variant of the client with the module: it pays from a deployed 1-of-1 Safe, with the Safe's own address and USDC balance. Only the account changes: the Safe account of `@tetherto/wdk-wallet-evm-erc-4337` (`1.0.0-beta.30`), whose `signTypedData` has the owner sign for the Safe (ERC-1271). USDC checks that signature with the Safe's `isValidSignature` when it settles, and so does `@x402/evm` 2.33.0 when it verifies; the hosted facilitator settled it on Base Sepolia (see [Evidence](docs/evidence.md)). Same rules, same output and same three attempts, with its own budget id and store. The owner needs no USDC and no ETH, and no bundler is configured: signing does not use it.
+
+```bash
+npm run install:forks   # also installs @tetherto/wdk-wallet-evm-erc-4337
+# the seller running, and in .env: SAFE_OWNER_SEED_PHRASE, SAFE_ADDRESS (optional), RPC_URL, SELLER_URL, PAY_TO
+STORE_PATH=./data/with-safe.sqlite node --env-file=.env clients/with-safe.ts
+```
+
+The client prints `buyer Safe: 0x...` to stderr: send that Safe Base Sepolia USDC (at least 0.04 for the two payments). Without `SAFE_ADDRESS` it uses the Safe that WDK predicts for the owner, which must already be deployed. If `.env` sets `STORE_PATH` for another client, pass this one on the command line as above.
+
+`clients/with-safe.test.js` runs it against the simulated seller and a fake RPC. It needs `npm run install:forks` first and does not need funds.
+
 ## Client on WDK Core
 
 `clients/with-wdk-native.ts` pays with a real WDK account: it creates `new WDK(seed)`, registers the EVM wallet, gets the account with `wdk.getAccount`, registers `X402ProtocolEvm` on it and creates the client with `createNativeAuthorizer`. The app still calls `client.fetch(url, { paymentId })`. Same rules, same output and same three attempts as `with-module.ts`, with its own budget id and store.
@@ -232,7 +247,7 @@ It needs the forks and the module installed from tarballs, because Core with `ge
 
 ```bash
 npm ci
-npm run install:forks   # npm pack of ../wdk, ../wdk-wallet, ../wdk-policies and ../wdk-protocol-x402-evm into .pack/, plus @tetherto/wdk-wallet-evm from npm, in one npm install --no-save
+npm run install:forks   # npm pack of ../wdk, ../wdk-wallet, ../wdk-policies and ../wdk-protocol-x402-evm into .pack/, plus @tetherto/wdk-wallet-evm and @tetherto/wdk-wallet-evm-erc-4337 from npm, in one npm install --no-save
 npm ls @tetherto/wdk-wallet --all   # one copy only, deduped under the other packages
 ```
 
@@ -320,7 +335,7 @@ Install Bare outside this project (for example `npm install -g bare`, or in a fo
   </tr>
   <tr>
     <td valign="top"><strong>Accounts</strong></td>
-    <td>Only plain key accounts (EOAs) were tested: the <code>viem</code> private-key account of <code>manual.ts</code> and <code>with-module.ts</code>, and the <code>wdk-wallet-evm</code> seed account of <code>with-wdk-native.ts</code>. Smart accounts (ERC-4337) were not tested.</td>
+    <td>Tested: plain key accounts (EOAs), that is the <code>viem</code> private-key account of <code>manual.ts</code> and <code>with-module.ts</code> and the <code>wdk-wallet-evm</code> seed account of <code>with-wdk-native.ts</code>, and a deployed 1-of-1 Safe through <code>wdk-wallet-evm-erc-4337</code> in <code>with-safe.ts</code>. Not tested: Safes that are not deployed (their signatures are ERC-6492), Safes with more than one owner, and other smart accounts.</td>
   </tr>
   <tr>
     <td valign="top"><strong>Policies and middlewares</strong></td>
