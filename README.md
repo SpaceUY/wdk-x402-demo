@@ -170,6 +170,7 @@ The `paymentId`s are fixed per client. Running a client again with the same `STO
 | `with-module.ts` | `with-module-1` to `-3` | `with-module` | `./data/with-module.sqlite` |
 | `with-wdk-native.ts` | `with-wdk-native-1` to `-3` | `native` | `./data/native.sqlite` |
 | `with-safe.ts` | `with-safe-1` to `-3` | `with-safe` | `./data/with-safe.sqlite` |
+| `with-safe-native.ts` | `with-safe-native-1` to `-3` | `safe-native` | `./data/safe-native.sqlite` |
 
 ## Seller API
 
@@ -261,6 +262,18 @@ node --env-file=.env clients/with-wdk-native.ts
 The seed phrase comes only from `BUYER_SEED_PHRASE`; use a throwaway test one. A new seed is a new account, with no USDC. The client prints `buyer address: 0x...` to stderr (stdout keeps the format above): send it Base Sepolia USDC (at least 0.04 for the two payments) and run it again. If `.env` sets `STORE_PATH` for another client, change it or remove it for this one.
 
 `clients/with-wdk-native.test.js` runs it against the simulated seller and a fake RPC. It needs `npm run install:forks` first and does not need funds.
+
+### Variant: a Safe on Core, with policies
+
+`clients/with-safe-native.ts` is a variant of the client on Core: the account is the Safe of `@tetherto/wdk-wallet-evm-erc-4337`, registered on Core, and `WdkPolicies` governs it. Its policy allows `authorizePayment` only for the seller's origin up to 0.02, and `signTypedData` only for a USDC `TransferWithAuthorization` to `PAY_TO` up to 0.02. Anything else is denied before the owner signs. Same rules, same output and same three attempts, with its own budget id and store.
+
+```bash
+npm run install:forks
+# the seller running, and in .env: SAFE_OWNER_SEED_PHRASE, SAFE_ADDRESS (optional), RPC_URL, SELLER_URL, PAY_TO
+STORE_PATH=./data/safe-native.sqlite node --env-file=.env clients/with-safe-native.ts
+```
+
+`clients/with-safe-native.test.js` runs it against the simulated seller and a fake RPC. `controlled-cases/native/safe.test.js` runs the Safe through the cases below (daily cap, a denied origin, a denied signature) and counts the calls that reach the owner's key: none for a blocked attempt.
 
 ## Client by hand
 
