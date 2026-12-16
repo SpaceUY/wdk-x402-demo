@@ -66,21 +66,22 @@ export const allowPayments = (sellerOrigin) => ({
 
 // Answers what the wallet and the balance check ask (chain id, code at the Safe so it counts as deployed, and the balanceOf eth_call),
 // in a batch or alone, and refuses everything else.
-function createFakeRpc () {
+function createFakeRpc (balanceOf) {
   const results = {
-    eth_chainId: '0x14a34',
-    net_version: '84532',
-    eth_getCode: '0x6080',
-    eth_call: '0x' + ENOUGH_BALANCE.toString(16).padStart(64, '0')
+    eth_chainId: () => '0x14a34',
+    net_version: () => '84532',
+    eth_getCode: () => '0x6080',
+    // The holder is the last 20 bytes of the balanceOf calldata.
+    eth_call: ([{ data }]) => '0x' + balanceOf('0x' + data.slice(-40)).toString(16).padStart(64, '0')
   }
   return createServer((req, res) => {
     let body = ''
     req.on('data', (chunk) => { body += chunk })
     req.on('end', () => {
-      const answer = ({ id, method }) => ({
+      const answer = ({ id, method, params }) => ({
         jsonrpc: '2.0',
         id,
-        ...(method in results ? { result: results[method] } : { error: { code: -32601, message: 'unsupported' } })
+        ...(method in results ? { result: results[method](params) } : { error: { code: -32601, message: 'unsupported' } })
       })
       const parsed = JSON.parse(body)
       res.writeHead(200, { 'content-type': 'application/json' })
@@ -100,8 +101,10 @@ const close = (server) => new Promise((resolve) => {
  * @param {(info: { sellerOrigin: string }) => object[]} [options.policies] Policies to attach. Without them the account is not governed.
  * @param {string[]} [options.allowedOrigins] Origins the module rules allow. Defaults to the seller's.
  * @param {boolean} [options.safe] Pays from a deployed Safe (wdk-wallet-evm-erc-4337) instead of a plain account.
+ * @param {string} [options.priceUnits] Price the seller asks, in minimum units. Defaults to the seller's.
+ * @param {(holder: string) => bigint} [options.balanceOf] USDC balance the RPC gives each lowercase address.
  */
-export async function createNativeCase ({ policies, allowedOrigins, safe = false } = {}) {
+export async function createNativeCase ({ policies, allowedOrigins, safe = false, priceUnits, balanceOf = () => ENOUGH_BALANCE } = {}) {
   for (const name of ['@tetherto/wdk', '@tetherto/wdk-policies', '@tetherto/wdk-wallet-evm', '@tetherto/wdk-wallet-evm-erc-4337', '@space-uy/wdk-protocol-x402-evm']) {
     const installed = join(DEMO_DIR, 'node_modules', name)
     if (!existsSync(installed) || lstatSync(installed).isSymbolicLink()) {
@@ -109,12 +112,12 @@ export async function createNativeCase ({ policies, allowedOrigins, safe = false
     }
   }
 
-  const sellerConfig = loadConfig({ PAY_TO, MODE: 'simulated' })
+  const sellerConfig = loadConfig({ PAY_TO, MODE: 'simulated', PRICE_UNITS: priceUnits })
   const facilitator = createSimulatedFacilitator(sellerConfig)
   const seller = await createSellerServer(sellerConfig, facilitator)
   const sellerHeaders = []
   seller.on('request', (req) => sellerHeaders.push(req.headers))
-  const rpc = createFakeRpc()
+  const rpc = createFakeRpc(balanceOf)
   const [sellerPort, rpcPort] = await Promise.all([listen(seller), listen(rpc)])
   const sellerOrigin = `http://127.0.0.1:${sellerPort}`
   const sellerUrl = `${sellerOrigin}/report`

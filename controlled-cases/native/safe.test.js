@@ -92,4 +92,39 @@ describe('a deployed Safe on Core, with policies', () => {
     expect(await nativeCase.reserved()).toBe(0n)
     expect(nativeCase.paidRequests()).toHaveLength(0)
   })
+
+  it('rejects a price above maxPerPayment: zero calls to the owner\'s signer and nothing reserved', async () => {
+    nativeCase = await createNativeCase({ safe: true, priceUnits: '20001', policies: ({ sellerOrigin }) => [allowPayments(sellerOrigin)] })
+    await nativeCase.registerProtocol()
+
+    const result = await nativeCase.pay('safe-limit-1')
+
+    expect(result.status).toBe('rejected')
+    expect(result.error.code).toBe('AMOUNT_ABOVE_LIMIT')
+    expect(nativeCase.ownerSignerCalls()).toBe(0)
+    expect(nativeCase.entries()).toEqual([])
+    expect(await nativeCase.reserved()).toBe(0n)
+    expect(nativeCase.paidRequests()).toHaveLength(0)
+  })
+
+  it('reads the Safe\'s balance, not the owner\'s: an unfunded Safe is rejected with zero calls to the owner\'s signer', async () => {
+    // Every other address, the owner too, has enough: only the Safe is short of the price of 20000.
+    const unfunded = []
+    nativeCase = await createNativeCase({
+      safe: true,
+      balanceOf: (holder) => unfunded.includes(holder) ? 19_999n : 10n ** 9n,
+      policies: ({ sellerOrigin }) => [allowPayments(sellerOrigin)]
+    })
+    unfunded.push((await (await nativeCase.getAccount(0)).getAddress()).toLowerCase())
+    await nativeCase.registerProtocol()
+
+    const result = await nativeCase.pay('safe-balance-1')
+
+    expect(result.status).toBe('rejected')
+    expect(result.error.code).toBe('NO_FUNDED_NETWORK')
+    expect(nativeCase.ownerSignerCalls()).toBe(0)
+    expect(nativeCase.entries()).toEqual([])
+    expect(await nativeCase.reserved()).toBe(0n)
+    expect(nativeCase.paidRequests()).toHaveLength(0)
+  })
 })
