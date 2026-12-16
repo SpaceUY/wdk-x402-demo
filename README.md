@@ -260,15 +260,7 @@ The client prints `buyer Safe: 0x...` to stderr: send that Safe Base Sepolia USD
 
 `clients/with-wdk-native.ts` pays with a real WDK account: it creates `new WDK(seed)`, registers the EVM wallet, gets the account with `wdk.getAccount`, registers `X402ProtocolEvm` on it and creates the client with `createNativeAuthorizer`. The app still calls `client.fetch(url, { paymentId })`. Same rules, same output and same three attempts as `with-module.ts`, with its own budget id and store.
 
-It needs the forks installed from tarballs, because Core with `getX402Protocol` is not published yet:
-
-```bash
-npm ci
-npm run install:forks   # npm pack of ../wdk, ../wdk-wallet and ../wdk-policies into .pack/, plus @tetherto/wdk-wallet-evm and @tetherto/wdk-wallet-evm-erc-4337 from npm, in one npm install --no-save
-npm ls @tetherto/wdk-wallet --all   # one copy only, deduped under the other packages
-```
-
-Run it again after a change in any of them, and after every `npm ci` or `npm install`, which remove them.
+It needs the forks (`npm run install:forks`, see [Install](#install)), because Core with `getX402Protocol` is not published yet:
 
 ```bash
 # the seller running, and in .env: BUYER_SEED_PHRASE, RPC_URL, SELLER_URL, PAY_TO
@@ -302,7 +294,7 @@ node --env-file=.env clients/manual.ts
 
 Running it again with the same store prints what is stored, without paying or signing.
 
-`clients/manual.test.js` runs it against the simulated seller and a fake RPC, and does not need the module. `npm run typecheck` does need it, because the account type of `clients/demo-account.ts` comes from the module package.
+`clients/manual.test.js` runs it against the simulated seller and a fake RPC, and does not need the module.
 
 ## Policy cases on WDK Core
 

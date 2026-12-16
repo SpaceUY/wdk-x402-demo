@@ -56,7 +56,7 @@ On 2026-12-15, `with-safe-native.ts` made the same three calls from the same Saf
 | `with-safe-native.ts` | `with-safe-native-1` | [0xaef4fbb4…fd26751c](https://sepolia.basescan.org/tx/0xaef4fbb42076f419cec1acf449cab6a0e1007ae8b11e60d644ddc754fd26751c) |
 | `with-safe-native.ts` | `with-safe-native-2` | [0x03bddc90…1ae293e5](https://sepolia.basescan.org/tx/0x03bddc90a4b9cf969a6634b894a01e52a25c4c9e1f0644363966abe21ae293e5) |
 
-Both transactions: status success, sent by the facilitator to USDC with `transferWithAuthorization` (the `v,r,s` overload), a USDC `Transfer` of 20000 units from the Safe to `PAY_TO`, and an `AuthorizationUsed` event whose authorizer is the Safe, with the nonce kept in the store. Run again with the same store, it printed the same lines and `signatures: 0`.
+Same checks as the Safe run above; all passed.
 
 How it was measured: as in the Safe run above, the public run used a temporary copy of `with-safe-native.ts`, with the same config and store, that wrapped `SeedSignerEvm.prototype.signTypedData` (the owner's key, below the Safe account and the policies) with a counter, printed it after each attempt, and stopped if an attempt did not settle. Before paying, the copy checked that the `safe-native` budget had no entries and that the account from Core is governed: a `signTypedData` to another recipient and an `authorizePayment` from another origin were both denied with `PolicyViolationError` (`GOVERNED_BUT_UNMATCHED`) and the counter stayed at 0. Output of the run (hashes shortened):
 
@@ -92,7 +92,7 @@ Fund two new test wallets with Base Sepolia USDC and put `PAY_TO`, `BUYER_PRIVAT
 
 Node 22.23.5; the forks and the module installed from tarballs with `npm run install:forks`. Since `0.2.0` the module comes from npm (`npm ci`) and `install:forks` packs only the forks; the results below were recorded before that change.
 
-The counts in the table are those of that run. `npm test` there ("100 of 100") covers every suite of the demo, not only `with-wdk-native.ts`, and the demo has more tests since (the Safe cases).
+The counts in the table are those of that run. `npm test` there ("100 of 100") covers every suite of the demo, not only `with-wdk-native.ts`, and the demo has more tests since (the Safe cases). On 2026-12-16, with Node 24.22.3 and the module from npm: `npm test` 134 of 134, `npm run test:native` 15 of 15.
 
 | What | Where it ran | How to repeat | Result |
 | --- | --- | --- | --- |
