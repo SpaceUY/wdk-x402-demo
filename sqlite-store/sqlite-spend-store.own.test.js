@@ -208,7 +208,7 @@ describe('competing processes on one file', () => {
 
   it('survives several processes creating the same new file at once', async () => {
     // The file does not exist yet: the children race on creating it and on the pragmas.
-    // With busy_timeout set after journal_mode, this crashed with "database is locked" in the SP6 spike.
+    // With busy_timeout set after journal_mode, this crashed with "database is locked" in an early test.
     for (let round = 0; round < 10; round++) {
       const target = join(dir, `fresh-${round}.sqlite`)
       const outcomes = parse(await Promise.all(spawnChildren(target, 5)))

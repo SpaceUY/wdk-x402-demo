@@ -1,4 +1,4 @@
-// Owner: Dev 1 (A4). SQLite implementation of the SpendStore contract of wdk-protocol-x402-evm.
+// SQLite implementation of the SpendStore contract of wdk-protocol-x402-evm.
 
 // Jest cannot import 'node:sqlite' (it looks for a module named 'sqlite'), so we take it from the process.
 const { DatabaseSync } = process.getBuiltinModule('node:sqlite')
@@ -71,7 +71,7 @@ function addReasonColumn (db) {
 /**
  * Opens the file and makes sure the table exists.
  * busy_timeout goes first: without a wait time a second connection dies with "database is locked"
- * (seen in the SP6 spike). If setting up fails, the handle is closed so it does not leak.
+ * (seen in an early test). If setting up fails, the handle is closed so it does not leak.
  * @param {string} path
  */
 function openDatabase (path) {
