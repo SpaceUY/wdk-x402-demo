@@ -206,6 +206,23 @@ The seller only receives money: it needs `PAY_TO` (an address) and no private ke
 
 The demo consumes the module (`@space-uy/wdk-protocol-x402-evm`) like a third party would: from the tarball of `npm pack`, never from its source. No `.tgz` is committed and `package.json` has no path of this machine.
 
+`install:module` and `install:forks` pack the repos that sit next to the demo, with these folder names, as they are checked out:
+
+```
+wdk-x402-demo/
+wdk-protocol-x402-evm/   # install:module and install:forks
+wdk/                     # install:forks only
+wdk-wallet/              # install:forks only
+wdk-policies/            # install:forks only
+```
+
+| Folder | Repository | Branch |
+|---|---|---|
+| `wdk-protocol-x402-evm` | [`SpaceUY/wdk-protocol-x402-evm`](https://github.com/SpaceUY/wdk-protocol-x402-evm) | `main` |
+| `wdk` | [`SpaceUY/wdk`](https://github.com/SpaceUY/wdk) | `main` |
+| `wdk-wallet` | [`SpaceUY/wdk-wallet`](https://github.com/SpaceUY/wdk-wallet) | `main` |
+| `wdk-policies` | [`SpaceUY/wdk-policies`](https://github.com/SpaceUY/wdk-policies) | `main` |
+
 ```bash
 npm ci
 npm run install:module   # npm pack ../wdk-protocol-x402-evm into .pack/ (ignored by git), then npm install --no-save
