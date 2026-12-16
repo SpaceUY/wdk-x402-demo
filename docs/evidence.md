@@ -76,7 +76,7 @@ Policy vetoes were checked with zero calls to the owner's signer in two places: 
 
 Setup of the run above: 2026-12-11, Node 22.23.5, seller in `MODE=public` with the `https://x402.org/facilitator` facilitator, test USDC from the Circle faucet, a new test wallet for each of the two buyer kinds.
 
-Fund two new test wallets with Base Sepolia USDC and put `PAY_TO`, `BUYER_PRIVATE_KEY` and `BUYER_SEED_PHRASE` in `.env` (see `.env.example`), start `node --env-file=.env seller-api/index.js` and run each client with its own store, for example `STORE_PATH=./data/manual.sqlite node --env-file=.env clients/manual.ts`.
+Fund two new test wallets with Base Sepolia USDC and put `PAY_TO`, `BUYER_PRIVATE_KEY` and `BUYER_SEED_PHRASE` in `.env` (see `.env.example`), start `node --env-file=.env seller-api/index.js` and run each client, which uses its own store file by default, for example `node --env-file=.env clients/manual.ts`.
 
 ## Controlled setup
 
