@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 410" width="900" height="410" role="img" aria-labelledby="three-clients-title three-clients-desc">
-  <title id="three-clients-title">The three demo clients: manual.ts 269 lines, with-module.ts 53, with-wdk-native.ts 66</title>
-  <desc id="three-clients-desc">manual.ts, 269 lines, implements the payment flow directly and leaves reconciliation to the caller. with-module.ts, 53 lines, configures the signer, spending rules and store, then calls client.fetch. with-wdk-native.ts, 66 lines, registers the protocol on a WDK account and configures the native authorizer; WDK policies can govern the payment intent and the signature. All three run the same Base Sepolia scenario.</desc>
+  <title id="three-clients-title">Three ways to integrate: manual.ts 269 lines, with-module.ts 53, with-wdk-native.ts 66 (plus two Safe variants)</title>
+  <desc id="three-clients-desc">manual.ts, 269 lines, implements the payment flow directly and leaves reconciliation to the caller. with-module.ts, 53 lines, configures the signer, spending rules and store, then calls client.fetch. with-wdk-native.ts, 66 lines, registers the protocol on a WDK account and configures the native authorizer; WDK policies can govern the payment intent and the signature. All three run the same Base Sepolia scenario. Two Safe variants, with-safe.ts and with-safe-native.ts, repeat the last two from a Safe.</desc>
   <defs>
     <filter id="glow" x="-20%" y="-40%" width="140%" height="180%">
       <feGaussianBlur stdDeviation="1.8" result="blur"/>
@@ -73,5 +73,6 @@
   <text x="626" y="290" class="ora">payments.reconcile</text>
   <text x="626" y="312" class="sm">WDK policies: intent + signature</text>
   <rect x="30" y="350" width="840" height="44" rx="8" class="box"/>
-  <text x="450" y="377" class="txt" text-anchor="middle">Same Base Sepolia scenario: two payments settle, the third is blocked by the daily budget.</text>
+  <text x="450" y="368" class="txt" text-anchor="middle">Same Base Sepolia scenario: two payments settle, the third is blocked by the daily budget.</text>
+  <text x="450" y="385" class="sm" text-anchor="middle">Two Safe variants (with-safe.ts, with-safe-native.ts) repeat the last two from a Safe.</text>
 </svg>

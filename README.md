@@ -43,7 +43,7 @@
 <p>
   It runs the same scenario three times: a client written by hand, one that uses the module, and one that uses the
   module inside WDK Core with a real WDK account. Reading the three side by side shows what the module takes off an
-  integrator's hands.
+  integrator's hands. Two variants repeat the last two from a Safe.
 </p>
 
 <table>
@@ -61,7 +61,7 @@
     <td width="25%" valign="top">
       <strong>Clients</strong><br><br>
       <code>clients/</code><br><br>
-      <code>manual.ts</code>, <code>with-module.ts</code> and <code>with-wdk-native.ts</code>. Same rules, same results.
+      <code>manual.ts</code>, <code>with-module.ts</code>, <code>with-wdk-native.ts</code> and two Safe variants. Same rules, same results.
     </td>
     <td width="25%" valign="top">
       <strong>Controlled cases</strong><br><br>
@@ -73,7 +73,7 @@
 
 <p>
   <code>scripts/</code> installs the forks from tarballs and checks that there is a single copy of
-  the wallet. The plan and the owner of each folder are in the module repo: <code>docs/task-split.md</code>.
+  the wallet.
 </p>
 
 ## What you get
@@ -306,7 +306,7 @@ Running it again with the same store prints what is stored, without paying or si
 
 ## Policy cases on WDK Core
 
-`controlled-cases/native/` shows, with tests, the two policy evaluations of an x402 payment on Core (`authorizePayment` and `signTypedData`) and that without policies the limits of the module still apply. Each case uses the real Core, a `wdk-wallet-evm` account, `wdk-policies`, the SQLite store and the simulated seller, with a fake RPC and a throwaway seed. It needs `npm run install:forks` first and no funds:
+`controlled-cases/native/` shows, with tests, the two policy evaluations of an x402 payment on Core (`authorizePayment` and `signTypedData`) and that without policies the limits of the module still apply. Each case uses the real Core, a `wdk-wallet-evm` account (or the Safe), `wdk-policies`, the SQLite store and the simulated seller, with a fake RPC and a throwaway seed. It needs `npm run install:forks` first and no funds:
 
 ```bash
 npm run test:native
@@ -319,6 +319,7 @@ npm run test:native
 | `registration.test.js` | With accounts 0 and 1, each gets an `X402ProtocolEvm` bound to its own address (the signature is recovered to that address). A protocol that is not registered rejects with `PROTOCOL_UNAVAILABLE` before reserving anything. |
 | `policies.test.js` | A policy denies by origin in `authorizePayment`: `POLICY_DENIED`, `PolicyViolationError` with `policyId` and `ruleName`, nothing reserved or signed. A policy allows `authorizePayment` and denies `signTypedData`: rejected before signing, reservation released, and a new `paymentId` pays. A policy with no rule for `authorizePayment` denies by default (`NO_APPLICABLE_RULE`). A `Permit` labelled `TransferWithAuthorization` is denied (`GOVERNED_BUT_UNMATCHED`) before the key is called, and an honest payment still settles. With both operations allowed the payment goes through and the counter reads 1. |
 | `without-policies.test.js` | With no policies, the third payment is `DAILY_BUDGET_EXCEEDED` and an origin outside the list is `ORIGIN_NOT_ALLOWED`, both with 0 signatures. |
+| `safe.test.js` | The same with the deployed 1-of-1 Safe: the authorization is from the Safe, and the daily cap, a price above `maxPerPayment`, an unfunded Safe, a denied origin and a denied signature all end with zero calls to the owner's signer. |
 
 ## Forks: one wallet copy and the Node/Bare smoke
 
@@ -360,7 +361,7 @@ Install Bare outside this project (for example `npm install -g bare`, or in a fo
   </tr>
   <tr>
     <td valign="top"><strong>Reconciling with the public RPC</strong></td>
-    <td><code>https://sepolia.base.org</code>, the <code>RPC_URL</code> of <code>.env.example</code>, answers <code>eth_getLogs</code> only for ranges of up to 200 blocks, and the module searches the last 50,000. With it, a <code>pending</code> payment whose authorization was used cannot be confirmed and stays <code>pending</code>, with its budget reserved, until it is reconciled with an RPC that allows the range. One that expired unused is still released.</td>
+    <td><code>https://sepolia.base.org</code>, the <code>RPC_URL</code> of <code>.env.example</code>, answers <code>eth_getLogs</code> only for ranges of up to 200 blocks. The module searches in pages of 200 (<code>logPageBlocks</code>), so with its defaults <code>reconcile</code> works with that RPC for payments of the last 50,000 blocks (<code>lookbackBlocks</code>, about a day on Base). A <code>pending</code> payment whose authorization was used before that stays <code>pending</code>, with its budget reserved, until it is reconciled with a larger <code>lookbackBlocks</code> or closed in the store after checking the transaction. One that expired unused is still released.</td>
   </tr>
   <tr>
     <td valign="top"><strong>Accounts</strong></td>
@@ -379,7 +380,7 @@ The demo exercises the whole proposal, which is made of five repositories. The f
 | Repo | Purpose | Change vs. upstream |
 |---|---|---|
 | [`wdk-protocol-x402-evm`](https://github.com/SpaceUY/wdk-protocol-x402-evm) | Buyer module: HTTP client, x402 codec, asset catalog, network selection, authorization, store contract, reconciliation, events, `./native` entry | New repo |
-| [`wdk-x402-demo`](https://github.com/SpaceUY/wdk-x402-demo) | `GET /report` seller, SQLite store, `manual.ts`, `with-module.ts`, `with-wdk-native.ts`, native controlled cases, fork installation from tarballs | New repo |
+| [`wdk-x402-demo`](https://github.com/SpaceUY/wdk-x402-demo) | `GET /report` seller, SQLite store, five clients (`manual.ts`, `with-module.ts`, `with-wdk-native.ts` and two Safe variants), native controlled cases, fork installation from tarballs | New repo |
 | [`wdk-wallet`](https://github.com/SpaceUY/wdk-wallet) (fork of [`tetherto/wdk-wallet`](https://github.com/tetherto/wdk-wallet)) | Base class `X402Protocol` with `authorizePayment(request)` | +396 lines in 5 files. Changes nothing existing |
 | [`wdk`](https://github.com/SpaceUY/wdk) (fork of [`tetherto/wdk`](https://github.com/tetherto/wdk)) | Core: the `x402` category, per-account and global registration, `getX402Protocol(label)` | +291/−9 in 4 files. Other categories are unchanged |
 | [`wdk-policies`](https://github.com/SpaceUY/wdk-policies) (fork of [`tetherto/wdk-policies`](https://github.com/tetherto/wdk-policies)) | Governs `authorizePayment` and `signTypedData` on the governed account | +313/−20 in 7 files |

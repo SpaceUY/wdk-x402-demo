@@ -92,6 +92,8 @@ Fund two new test wallets with Base Sepolia USDC and put `PAY_TO`, `BUYER_PRIVAT
 
 Node 22.23.5; the forks and the module installed from tarballs with `npm run install:forks`. Since `0.2.0` the module comes from npm (`npm ci`) and `install:forks` packs only the forks; the results below were recorded before that change.
 
+The counts in the table are those of that run. `npm test` there ("100 of 100") covers every suite of the demo, not only `with-wdk-native.ts`, and the demo has more tests since (the Safe cases).
+
 | What | Where it ran | How to repeat | Result |
 | --- | --- | --- | --- |
 | The three forks and the module, one copy of the wallet | local, from tarballs | `npm run check:single-wallet` | one copy: `@tetherto/wdk-wallet` 1.0.0-beta.28 |
