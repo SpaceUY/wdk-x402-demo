@@ -143,6 +143,7 @@ export function createSqliteSpendStore (path) {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`)
   const updateStatus = db.prepare('UPDATE spend_entry SET status = ?, evidence = ? WHERE budget_id = ? AND payment_id = ?')
   const updateReason = db.prepare("UPDATE spend_entry SET reason = ? WHERE budget_id = ? AND payment_id = ? AND status = 'pending'")
+  const updateEvidence = db.prepare("UPDATE spend_entry SET evidence = ? WHERE budget_id = ? AND payment_id = ? AND status = 'settled'")
 
   /** Runs `work` in a write transaction: all of it, or none of it. */
   const inTransaction = (work) => {
@@ -242,6 +243,18 @@ export function createSqliteSpendStore (path) {
       return inTransaction(() => {
         find(key)
         updateReason.run(reason, key.budgetId, key.paymentId)
+        return find(key)
+      })
+    },
+
+    async verifySettlement (key, evidence) {
+      if (evidence.kind !== 'settlement' || evidence.source !== 'chain') {
+        throw new Error('verifySettlement needs settlement evidence from the chain')
+      }
+      return inTransaction(() => {
+        const entry = find(key)
+        if (entry.evidence?.source === 'chain') return entry
+        updateEvidence.run(JSON.stringify(evidence), key.budgetId, key.paymentId)
         return find(key)
       })
     },
