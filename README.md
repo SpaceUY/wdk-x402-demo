@@ -265,7 +265,7 @@ The seed phrase comes only from `BUYER_SEED_PHRASE`; use a throwaway test one. A
 
 ### Variant: a Safe on Core, with policies
 
-`clients/with-safe-native.ts` is a variant of the client on Core: the account is the Safe of `@tetherto/wdk-wallet-evm-erc-4337`, registered on Core, and `WdkPolicies` governs it. Its policy allows `authorizePayment` only for the seller's origin up to 0.02, and `signTypedData` only for a USDC `TransferWithAuthorization` to `PAY_TO` up to 0.02. Anything else is denied before the owner signs. Same rules, same output and same three attempts, with its own budget id and store.
+`clients/with-safe-native.ts` is a variant of the client on Core: the account is the Safe of `@tetherto/wdk-wallet-evm-erc-4337`, registered on Core, and `WdkPolicies` governs it. Its policy allows `authorizePayment` only for the seller's origin up to 0.02, and `signTypedData` only for a USDC `TransferWithAuthorization` (its exact `types` and EIP-712 domain) to `PAY_TO` up to 0.02, valid for at most 300 seconds. Anything else is denied before the owner signs. Same rules, same output and same three attempts, with its own budget id and store.
 
 ```bash
 npm run install:forks
@@ -301,7 +301,7 @@ npm run test:native
 | Test | What it proves |
 | --- | --- |
 | `registration.test.js` | With accounts 0 and 1, each gets an `X402ProtocolEvm` bound to its own address (the signature is recovered to that address). A protocol that is not registered rejects with `PROTOCOL_UNAVAILABLE` before reserving anything. |
-| `policies.test.js` | A policy denies by origin in `authorizePayment`: `POLICY_DENIED`, `PolicyViolationError` with `policyId` and `ruleName`, nothing reserved or signed. A policy allows `authorizePayment` and denies `signTypedData`: rejected before signing, reservation released, and a new `paymentId` pays. A policy with no rule for `authorizePayment` denies by default (`NO_APPLICABLE_RULE`). With both operations allowed the payment goes through and the counter reads 1. |
+| `policies.test.js` | A policy denies by origin in `authorizePayment`: `POLICY_DENIED`, `PolicyViolationError` with `policyId` and `ruleName`, nothing reserved or signed. A policy allows `authorizePayment` and denies `signTypedData`: rejected before signing, reservation released, and a new `paymentId` pays. A policy with no rule for `authorizePayment` denies by default (`NO_APPLICABLE_RULE`). A `Permit` labelled `TransferWithAuthorization` is denied (`GOVERNED_BUT_UNMATCHED`) before the key is called, and an honest payment still settles. With both operations allowed the payment goes through and the counter reads 1. |
 | `without-policies.test.js` | With no policies, the third payment is `DAILY_BUDGET_EXCEEDED` and an origin outside the list is `ORIGIN_NOT_ALLOWED`, both with 0 signatures. |
 
 ## Forks: one wallet copy and the Node/Bare smoke

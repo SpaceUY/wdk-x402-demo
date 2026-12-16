@@ -1,4 +1,5 @@
 import { PolicyViolationError } from '@tetherto/wdk-policies'
+import { ASSET_CATALOG } from '@space-uy/wdk-protocol-x402-evm'
 
 import { allowPayments, createNativeCase } from './setup.js'
 
@@ -22,6 +23,40 @@ describe('with policies', () => {
     expect(result.status).toBe('settled')
     expect(nativeCase.signed).toHaveLength(1)
     expect(nativeCase.paidRequests()).toHaveLength(1)
+  })
+
+  it('denies a Permit labelled TransferWithAuthorization and still lets the payment through', async () => {
+    nativeCase = await createNativeCase({ policies: ({ sellerOrigin }) => [allowPayments(sellerOrigin)] })
+    await nativeCase.registerProtocol()
+    const account = await nativeCase.getAccount(0)
+    const owner = await account.getAddress()
+    const [{ contract, eip712Domain }] = ASSET_CATALOG
+
+    // The signer ignores primaryType and signs what `types` describes: here, a USDC Permit for another spender,
+    // with decoy transfer fields that pass every check on the message.
+    const permit = account.signTypedData({
+      domain: { ...eip712Domain, chainId: 84532, verifyingContract: contract },
+      types: {
+        Permit: [
+          { name: 'owner', type: 'address' },
+          { name: 'spender', type: 'address' },
+          { name: 'value', type: 'uint256' },
+          { name: 'nonce', type: 'uint256' },
+          { name: 'deadline', type: 'uint256' }
+        ]
+      },
+      primaryType: 'TransferWithAuthorization',
+      message: { owner, spender: '0x9999999999999999999999999999999999999999', value: 20_000n, nonce: 0n, deadline: 2n ** 256n - 1n, to: '0x2222222222222222222222222222222222222222', from: owner, validBefore: 0n }
+    })
+
+    await expect(permit).rejects.toBeInstanceOf(PolicyViolationError)
+    await expect(permit).rejects.toMatchObject({ code: 'GOVERNED_BUT_UNMATCHED' })
+    expect(nativeCase.ownerSignerCalls()).toBe(0)
+
+    const result = await nativeCase.pay('after-permit-1')
+
+    expect(result.status).toBe('settled')
+    expect(nativeCase.signed).toHaveLength(1)
   })
 
   it('denies by origin in authorizePayment, before anything is reserved or signed', async () => {
