@@ -20,7 +20,20 @@ const BLOCKCHAIN = 'base-sepolia'
 const LABEL = 'x402'
 const USDC_DECIMALS = 6
 const MAX_PER_PAYMENT = 20_000n
-const USDC = ASSET_CATALOG.find(({ network }) => network === NETWORK)!.contract
+const MAX_VALIDITY_SECONDS = 300
+const ASSET = ASSET_CATALOG.find(({ network }) => network === NETWORK)!
+const USDC = ASSET.contract
+// The signer signs the struct that `types` describes, so the rule pins it whole.
+const TRANSFER_WITH_AUTHORIZATION_TYPES = JSON.stringify({
+  TransferWithAuthorization: [
+    { name: 'from', type: 'address' },
+    { name: 'to', type: 'address' },
+    { name: 'value', type: 'uint256' },
+    { name: 'validAfter', type: 'uint256' },
+    { name: 'validBefore', type: 'uint256' },
+    { name: 'nonce', type: 'bytes32' }
+  ]
+})
 
 const required = (name: string): string => {
   const value = process.env[name]
@@ -66,11 +79,19 @@ new WdkPolicies().attach(wdk, BLOCKCHAIN).register([{
       operation: 'signTypedData',
       action: 'ALLOW',
       conditions: [({ args }) => {
-        const [{ primaryType, domain, message }] = args as [{ primaryType: string, domain: { verifyingContract: string }, message: { to: string, value: bigint } }]
-        return primaryType === 'TransferWithAuthorization' &&
+        const [{ types, domain, message }] = args as [{
+          types: unknown,
+          domain: { chainId: unknown, name: unknown, version: unknown, verifyingContract: string },
+          message: { to: string, value: bigint, validBefore: bigint }
+        }]
+        return JSON.stringify(types) === TRANSFER_WITH_AUTHORIZATION_TYPES &&
+          domain.chainId === CHAIN_ID &&
+          domain.name === ASSET.eip712Domain.name &&
+          domain.version === ASSET.eip712Domain.version &&
           domain.verifyingContract.toLowerCase() === USDC.toLowerCase() &&
           message.to.toLowerCase() === payTo.toLowerCase() &&
-          message.value <= MAX_PER_PAYMENT
+          message.value <= MAX_PER_PAYMENT &&
+          message.validBefore <= BigInt(Math.floor(Date.now() / 1000) + MAX_VALIDITY_SECONDS)
       }]
     }
   ]
@@ -85,7 +106,7 @@ const rules = {
   allowedOrigins: [sellerOrigin],
   allowedRecipients: [payTo],
   maxPerPayment: { USDC: MAX_PER_PAYMENT },
-  maxValiditySeconds: 300
+  maxValiditySeconds: MAX_VALIDITY_SECONDS
 }
 const budget = {
   id: 'safe-native',
