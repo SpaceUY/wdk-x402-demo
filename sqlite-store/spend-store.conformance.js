@@ -1,4 +1,4 @@
-// Copied from wdk-protocol-x402-evm tests/spend-store.conformance.js @ 849c080 (feat/pending-event-reason). Re-copy when that file changes.
+// Copied from wdk-protocol-x402-evm tests/spend-store.conformance.js @ e348a35 (feat/seller-receipt-source). Re-copy when that file changes.
 // Conformance suite for any SpendStore. A2 runs it on memory, A4 runs it on SQLite.
 // `createStore` returns a fresh, empty store (sync or async) for every test.
 
@@ -189,6 +189,52 @@ export function runSpendStoreConformance (name, createStore) {
 
       it('throws for an unknown key', async () => {
         await expect(store.notePending(KEY, 'no receipt')).rejects.toThrow()
+      })
+    })
+
+    describe('verifySettlement', () => {
+      const VERIFIED = { kind: 'settlement', txHash: '0x' + 'cd'.repeat(32), source: 'chain' }
+
+      it.each([
+        ['from the seller', { ...SETTLEMENT, source: 'seller' }],
+        ['without source', SETTLEMENT]
+      ])('replaces the evidence of a settled entry %s with the chain one', async (_name, evidence) => {
+        await store.reservePending(entry(), limits())
+        await store.confirm(KEY, evidence)
+        const verified = await store.verifySettlement(KEY, VERIFIED)
+        expect(verified).toMatchObject({ status: 'settled', evidence: VERIFIED })
+        expect(await store.get(KEY)).toEqual(verified)
+      })
+
+      it('returns an entry already verified as it is', async () => {
+        await store.reservePending(entry(), limits())
+        const first = await store.confirm(KEY, { ...SETTLEMENT, source: 'chain' })
+        expect(await store.verifySettlement(KEY, VERIFIED)).toEqual(first)
+        expect(await store.get(KEY)).toEqual(first)
+      })
+
+      it.each([
+        ['pending', async () => {}],
+        ['rejected', (s) => s.release(KEY, { kind: 'rejected_before_signing', code: 'POLICY_DENIED' })],
+        ['released', (s) => s.release(KEY, { kind: 'expired_unsettled' })]
+      ])('returns a %s entry as it is, without throwing', async (_status, close) => {
+        await store.reservePending(entry(), limits())
+        await close(store)
+        const before = await store.get(KEY)
+        expect(await store.verifySettlement(KEY, VERIFIED)).toEqual(before)
+        expect(await store.get(KEY)).toEqual(before)
+      })
+
+      it('throws on evidence that is not a settlement from the chain', async () => {
+        await store.reservePending(entry(), limits())
+        await store.confirm(KEY, { ...SETTLEMENT, source: 'seller' })
+        await expect(store.verifySettlement(KEY, { ...SETTLEMENT, source: 'seller' })).rejects.toThrow()
+        await expect(store.verifySettlement(KEY, { kind: 'expired_unsettled', source: 'chain' })).rejects.toThrow()
+        expect((await store.get(KEY)).evidence.source).toBe('seller')
+      })
+
+      it('throws for an unknown key', async () => {
+        await expect(store.verifySettlement(KEY, VERIFIED)).rejects.toThrow()
       })
     })
 
