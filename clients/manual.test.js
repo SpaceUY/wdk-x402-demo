@@ -51,7 +51,7 @@ let first
 let second
 const authorizations = [] // what the seller received: the simulated facilitator does not check signatures, so the test does
 
-// manual.ts imports nothing from the module, so it runs without `npm run install:module`.
+// manual.ts imports nothing from the module, so it runs without the module.
 async function runClient (clientEnv = env) {
   const { stdout } = await run(process.execPath, ['clients/manual.ts'], { cwd: DEMO_DIR, env: clientEnv, timeout: 30_000 })
   const lines = stdout.trimEnd().split('\n')

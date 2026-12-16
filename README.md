@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-  <sub>Node · SQLite with <code>node:sqlite</code> · <code>@x402/core</code> 2.33.0 · <code>viem</code> · module and forks installed from <code>npm pack</code> tarballs</sub>
+  <sub>Node · SQLite with <code>node:sqlite</code> · <code>@x402/core</code> 2.33.0 · <code>viem</code> · module from npm, forks from <code>npm pack</code> tarballs</sub>
 </p>
 
 <p align="center">
@@ -37,7 +37,7 @@
   the buyer, a WDK account, reads the price, checks it against its rules and pays, all inside one
   <code>client.fetch</code>. The demo is the working example of
   <a href="https://github.com/SpaceUY/wdk-protocol-x402-evm"><code>wdk-protocol-x402-evm</code></a>, the x402 buyer
-  module for WDK wallets, installed from a tarball (<code>npm pack</code>) like any other app would.
+  module for WDK wallets, installed from npm like any other app would.
 </p>
 
 <p>
@@ -72,7 +72,7 @@
 </table>
 
 <p>
-  <code>scripts/</code> installs the module and the forks from tarballs and checks that there is a single copy of
+  <code>scripts/</code> installs the forks from tarballs and checks that there is a single copy of
   the wallet. The plan and the owner of each folder are in the module repo: <code>docs/task-split.md</code>.
 </p>
 
@@ -202,18 +202,22 @@ The seller only receives money: it needs `PAY_TO` (an address) and no private ke
   you can look up.
 </blockquote>
 
-## Install the module from a tarball
+## Install
 
-The demo consumes the module (`@space-uy/wdk-protocol-x402-evm`) like a third party would: from the tarball of `npm pack`, never from its source. No `.tgz` is committed and `package.json` has no path of this machine.
+The demo consumes the module (`@space-uy/wdk-protocol-x402-evm`) like a third party would: from npm, at the exact version in `package.json`, never from its source.
 
-`install:module` and `install:forks` pack the repos that sit next to the demo, with these folder names, as they are checked out:
+```bash
+npm ci
+```
+
+The Safe clients, the Core clients and the native cases also need the three forks, which are not published yet. `install:forks` packs them from the repos that sit next to the demo, with these folder names, as they are checked out:
 
 ```
 wdk-x402-demo/
-wdk-protocol-x402-evm/   # install:module and install:forks
-wdk/                     # install:forks only
-wdk-wallet/              # install:forks only
-wdk-policies/            # install:forks only
+wdk/                     # install:forks
+wdk-wallet/              # install:forks
+wdk-policies/            # install:forks
+wdk-protocol-x402-evm/   # only for seller-api/codec-compat.test.js
 ```
 
 | Folder | Repository | Branch |
@@ -223,12 +227,7 @@ wdk-policies/            # install:forks only
 | `wdk-wallet` | [`SpaceUY/wdk-wallet`](https://github.com/SpaceUY/wdk-wallet) | `main` |
 | `wdk-policies` | [`SpaceUY/wdk-policies`](https://github.com/SpaceUY/wdk-policies) | `main` |
 
-```bash
-npm ci
-npm run install:module   # npm pack ../wdk-protocol-x402-evm into .pack/ (ignored by git), then npm install --no-save
-```
-
-Run it again after every change in the module. `npm ci` or a plain `npm install` removes the module, because it is not in `package.json`.
+No `.tgz` is committed and `package.json` has no path of this machine: the forks are installed with `--no-save`, so `npm ci` or a plain `npm install` removes them. To try an unpublished change of the module, install its tarball over the published one (`npm pack ../wdk-protocol-x402-evm`, then `npm install --no-save <tgz>`).
 
 ## Client with the module
 
@@ -241,7 +240,7 @@ node --env-file=.env clients/with-module.ts
 
 `clients/demo-account.ts` is a small stand-in for the WDK account (a viem account with the key of `BUYER_PRIVATE_KEY`). A real app passes its WDK account instead.
 
-Tests: `npm test`, with Node 24 because the client tests run the `.ts` files directly. `clients/with-module.test.js` runs the client against the simulated seller and a fake RPC, and needs the module installed with `npm run install:module` first. `seller-api/codec-compat.test.js` imports the buyer module source from `../wdk-protocol-x402-evm` (test only), so both repos must sit side by side with their dependencies installed.
+Tests: `npm test`, with Node 24 because the client tests run the `.ts` files directly. `clients/with-module.test.js` runs the client against the simulated seller and a fake RPC, and needs `npm ci` first. `seller-api/codec-compat.test.js` imports the buyer module source from `../wdk-protocol-x402-evm` (test only), so both repos must sit side by side with their dependencies installed.
 
 ### Variant: paying from a Safe
 
@@ -261,15 +260,15 @@ The client prints `buyer Safe: 0x...` to stderr: send that Safe Base Sepolia USD
 
 `clients/with-wdk-native.ts` pays with a real WDK account: it creates `new WDK(seed)`, registers the EVM wallet, gets the account with `wdk.getAccount`, registers `X402ProtocolEvm` on it and creates the client with `createNativeAuthorizer`. The app still calls `client.fetch(url, { paymentId })`. Same rules, same output and same three attempts as `with-module.ts`, with its own budget id and store.
 
-It needs the forks and the module installed from tarballs, because Core with `getX402Protocol` is not published yet:
+It needs the forks installed from tarballs, because Core with `getX402Protocol` is not published yet:
 
 ```bash
 npm ci
-npm run install:forks   # npm pack of ../wdk, ../wdk-wallet, ../wdk-policies and ../wdk-protocol-x402-evm into .pack/, plus @tetherto/wdk-wallet-evm and @tetherto/wdk-wallet-evm-erc-4337 from npm, in one npm install --no-save
+npm run install:forks   # npm pack of ../wdk, ../wdk-wallet and ../wdk-policies into .pack/, plus @tetherto/wdk-wallet-evm and @tetherto/wdk-wallet-evm-erc-4337 from npm, in one npm install --no-save
 npm ls @tetherto/wdk-wallet --all   # one copy only, deduped under the other packages
 ```
 
-Run it again after a change in any of them. `install:forks` also installs the module, so `install:module` is not needed. Running either of them after the other removes what the first one installed.
+Run it again after a change in any of them, and after every `npm ci` or `npm install`, which remove them.
 
 ```bash
 # the seller running, and in .env: BUYER_SEED_PHRASE, RPC_URL, SELLER_URL, PAY_TO
@@ -294,7 +293,7 @@ STORE_PATH=./data/safe-native.sqlite node --env-file=.env clients/with-safe-nati
 
 ## Client by hand
 
-`clients/manual.ts` does the same as `with-module.ts` without the module. It reads the 402 with the x402 SDK, applies the rules (origin, recipient, 0.02 per payment, 0.05 per day), reserves in the SQLite store, signs with the account, sends the payment and records the result. It imports nothing from `wdk-protocol-x402-evm`, so it runs without `npm run install:module`.
+`clients/manual.ts` does the same as `with-module.ts` without the module. It reads the 402 with the x402 SDK, applies the rules (origin, recipient, 0.02 per payment, 0.05 per day), reserves in the SQLite store, signs with the account, sends the payment and records the result. It imports nothing from `wdk-protocol-x402-evm`, so it runs without the module.
 
 ```bash
 # same .env as with-module.ts; Node 24 runs the .ts file directly

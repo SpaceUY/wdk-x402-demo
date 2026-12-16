@@ -69,7 +69,7 @@ beforeAll(async () => {
   for (const name of ['@tetherto/wdk', '@tetherto/wdk-policies', '@tetherto/wdk-wallet-evm-erc-4337', '@space-uy/wdk-protocol-x402-evm']) {
     const installed = join(DEMO_DIR, 'node_modules', name)
     if (!existsSync(installed) || lstatSync(installed).isSymbolicLink()) {
-      throw new Error(`${name} must be installed from tarballs and npm (not linked): run "npm run install:forks" first`)
+      throw new Error(`${name} must be installed from tarballs and npm (not linked): run "npm ci" and "npm run install:forks" first`)
     }
   }
 

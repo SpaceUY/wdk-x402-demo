@@ -57,7 +57,7 @@ async function runClient () {
 beforeAll(async () => {
   const installed = join(DEMO_DIR, 'node_modules', '@space-uy/wdk-protocol-x402-evm')
   if (!existsSync(installed) || lstatSync(installed).isSymbolicLink()) {
-    throw new Error('@space-uy/wdk-protocol-x402-evm must be installed from the npm pack tarball (not linked): run "npm run install:module" first')
+    throw new Error('@space-uy/wdk-protocol-x402-evm must be installed from npm (not linked): run "npm ci" first')
   }
 
   facilitator = createSimulatedFacilitator(loadConfig({ PAY_TO, MODE: 'simulated' }))
@@ -84,7 +84,7 @@ afterAll(async () => {
   if (tempDir) rmSync(tempDir, { recursive: true, force: true })
 })
 
-describe('with-module.ts (module installed from the npm pack tarball)', () => {
+describe('with-module.ts (module installed from npm)', () => {
   it('pays the first two attempts and blocks the third before signing', () => {
     expect(first.attempts).toEqual([
       expect.stringMatching(/^attempt 1 \| with-module-1 \| settled \| 0\.02 USDC tx=0x[0-9a-f]{64}$/),

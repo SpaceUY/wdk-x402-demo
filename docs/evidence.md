@@ -90,7 +90,7 @@ Fund two new test wallets with Base Sepolia USDC and put `PAY_TO`, `BUYER_PRIVAT
 
 "Controlled" means a simulated seller and facilitator (`MODE=simulated`) or no network at all: no real chain and no money. Real payments run on Base Sepolia; policy rejections and concurrency or recovery cases run in a controlled setup, because they require triggering failures on demand.
 
-Node 22.23.5; the forks and the module installed from tarballs with `npm run install:forks`:
+Node 22.23.5; the forks and the module installed from tarballs with `npm run install:forks`. Since `0.2.0` the module comes from npm (`npm ci`) and `install:forks` packs only the forks; the results below were recorded before that change.
 
 | What | Where it ran | How to repeat | Result |
 | --- | --- | --- | --- |

@@ -6,7 +6,6 @@
   "type": "module",
   "scripts": {
     "seller": "node seller-api/index.js",
-    "install:module": "node scripts/install-module.js",
     "install:forks": "node scripts/install-forks.js",
     "check:single-wallet": "node scripts/check-single-wallet.js",
     "test:native": "node --experimental-vm-modules node_modules/jest/bin/jest.js controlled-cases/native",
@@ -20,6 +19,7 @@
     ]
   },
   "dependencies": {
+    "@space-uy/wdk-protocol-x402-evm": "0.2.0",
     "@x402/core": "2.33.0",
     "@x402/evm": "2.33.0",
     "viem": "2.58.10"

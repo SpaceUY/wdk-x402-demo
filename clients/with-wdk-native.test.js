@@ -66,7 +66,7 @@ beforeAll(async () => {
   for (const name of ['@tetherto/wdk', '@tetherto/wdk-wallet-evm', '@space-uy/wdk-protocol-x402-evm']) {
     const installed = join(DEMO_DIR, 'node_modules', name)
     if (!existsSync(installed) || lstatSync(installed).isSymbolicLink()) {
-      throw new Error(`${name} must be installed from tarballs (not linked): run "npm run install:forks" first`)
+      throw new Error(`${name} must be installed from tarballs and npm (not linked): run "npm ci" and "npm run install:forks" first`)
     }
   }
 
@@ -94,7 +94,7 @@ afterAll(async () => {
   if (tempDir) rmSync(tempDir, { recursive: true, force: true })
 })
 
-describe('with-wdk-native.ts (Core, wallet and module installed from tarballs)', () => {
+describe('with-wdk-native.ts (Core and wallet from tarballs, module from npm)', () => {
   it('pays the first two attempts and blocks the third before signing', () => {
     expect(first.attempts).toEqual([
       expect.stringMatching(/^attempt 1 \| with-wdk-native-1 \| settled \| 0\.02 USDC tx=0x[0-9a-f]{64}$/),
