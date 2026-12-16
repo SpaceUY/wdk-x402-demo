@@ -25,12 +25,26 @@ const DEMO_DIR = fileURLToPath(new URL('../..', import.meta.url))
 const PAY_TO = '0x2222222222222222222222222222222222222222'
 const BLOCKCHAIN = 'base-sepolia'
 export const LABEL = 'x402'
-const NETWORK = 'eip155:84532'
+const CHAIN_ID = 84532
+const NETWORK = `eip155:${CHAIN_ID}`
 const BUDGET_ID = 'native-cases'
 const MAX_PER_PAYMENT = 20_000n
+const MAX_VALIDITY_SECONDS = 300
 const DAILY_LIMIT = 50_000n
 const ENOUGH_BALANCE = 10n ** 9n // 1000 USDC in minimum units
-const USDC = ASSET_CATALOG[0].contract
+const ASSET = ASSET_CATALOG[0]
+const USDC = ASSET.contract
+// The signer signs the struct that `types` describes, so the rule pins it whole.
+const TRANSFER_WITH_AUTHORIZATION_TYPES = JSON.stringify({
+  TransferWithAuthorization: [
+    { name: 'from', type: 'address' },
+    { name: 'to', type: 'address' },
+    { name: 'value', type: 'uint256' },
+    { name: 'validAfter', type: 'uint256' },
+    { name: 'validBefore', type: 'uint256' },
+    { name: 'nonce', type: 'bytes32' }
+  ]
+})
 
 // Counts at the owner's key, below any account and policy: both the EOA and the Safe account sign through SeedSignerEvm.
 let ownerSignerCalls = 0
@@ -56,10 +70,14 @@ export const allowPayments = (sellerOrigin) => ({
       name: 'allow-usdc-authorization-to-pay-to',
       operation: 'signTypedData',
       action: 'ALLOW',
-      conditions: [({ args }) => args[0].primaryType === 'TransferWithAuthorization' &&
+      conditions: [({ args }) => JSON.stringify(args[0].types) === TRANSFER_WITH_AUTHORIZATION_TYPES &&
+        args[0].domain.chainId === CHAIN_ID &&
+        args[0].domain.name === ASSET.eip712Domain.name &&
+        args[0].domain.version === ASSET.eip712Domain.version &&
         args[0].domain.verifyingContract.toLowerCase() === USDC.toLowerCase() &&
         args[0].message.to.toLowerCase() === PAY_TO &&
-        args[0].message.value <= MAX_PER_PAYMENT]
+        args[0].message.value <= MAX_PER_PAYMENT &&
+        args[0].message.validBefore <= BigInt(Math.floor(Date.now() / 1000) + MAX_VALIDITY_SECONDS)]
     }
   ]
 })
@@ -132,7 +150,7 @@ export async function createNativeCase ({ policies, allowedOrigins, safe = false
   const provider = `http://127.0.0.1:${rpcPort}`
   const wdk = new WDK(WDK.getRandomSeedPhrase())
     .registerWallet(BLOCKCHAIN, ...(safe
-      ? [WalletManagerEvmErc4337, { chainId: 84532, provider, safeModulesVersion: '0.3.0' }]
+      ? [WalletManagerEvmErc4337, { chainId: CHAIN_ID, provider, safeModulesVersion: '0.3.0' }]
       : [WalletManagerEvm, { provider }]))
     // Registered before the policies are attached: it wraps the raw signer, so it only sees the signatures a policy let through.
     .registerMiddleware(BLOCKCHAIN, (account) => {
@@ -154,7 +172,7 @@ export async function createNativeCase ({ policies, allowedOrigins, safe = false
     allowedOrigins: allowedOrigins ?? [sellerOrigin],
     allowedRecipients: [PAY_TO],
     maxPerPayment: { USDC: MAX_PER_PAYMENT },
-    maxValiditySeconds: 300
+    maxValiditySeconds: MAX_VALIDITY_SECONDS
   }
   const budget = { id: BUDGET_ID, dailyLimits: { USDC: DAILY_LIMIT }, store }
 
