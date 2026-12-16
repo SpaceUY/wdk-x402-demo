@@ -1,4 +1,4 @@
-// Copied from wdk-protocol-x402-evm tests/spend-store.conformance.js @ 3d9f1b8 (fix/store-conformance-same-key-concurrency). Re-copy when that file changes.
+// Copied from wdk-protocol-x402-evm tests/spend-store.conformance.js @ 849c080 (feat/pending-event-reason). Re-copy when that file changes.
 // Conformance suite for any SpendStore. A2 runs it on memory, A4 runs it on SQLite.
 // `createStore` returns a fresh, empty store (sync or async) for every test.
 
@@ -158,6 +158,37 @@ export function runSpendStoreConformance (name, createStore) {
         await store.reservePending(entry(), limits())
         const released = await store.release(KEY, { kind: 'expired_unsettled' })
         expect(released.status).toBe('released')
+      })
+    })
+
+    describe('notePending', () => {
+      it('saves the reason on a pending entry', async () => {
+        await store.reservePending(entry(), limits())
+        const noted = await store.notePending(KEY, 'no receipt')
+        expect(noted).toMatchObject({ status: 'pending', reason: 'no receipt' })
+        expect(await store.get(KEY)).toEqual(noted)
+      })
+
+      it('replaces the reason with the last one', async () => {
+        await store.reservePending(entry(), limits())
+        await store.notePending(KEY, 'no receipt')
+        await store.notePending(KEY, 'chain not read')
+        expect((await store.get(KEY)).reason).toBe('chain not read')
+      })
+
+      it.each([
+        ['settled', (s) => s.confirm(KEY, SETTLEMENT)],
+        ['rejected', (s) => s.release(KEY, { kind: 'rejected_before_signing', code: 'POLICY_DENIED' })],
+        ['released', (s) => s.release(KEY, { kind: 'expired_unsettled' })]
+      ])('returns a %s entry as it is, without throwing', async (_status, close) => {
+        await store.reservePending(entry(), limits())
+        const closed = await close(store)
+        expect(await store.notePending(KEY, 'late')).toEqual(closed)
+        expect(await store.get(KEY)).toEqual(closed)
+      })
+
+      it('throws for an unknown key', async () => {
+        await expect(store.notePending(KEY, 'no receipt')).rejects.toThrow()
       })
     })
 

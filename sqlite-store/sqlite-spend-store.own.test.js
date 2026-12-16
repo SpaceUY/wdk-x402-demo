@@ -143,7 +143,7 @@ describe('transactions', () => {
 describe('schema', () => {
   // A second, raw connection: these checks look at the file itself, not at the store's own code.
   const rawInsert = (db, paymentId, status = 'pending') => db.exec(
-    `INSERT INTO spend_entry VALUES ('b1', '${paymentId}', 'f', 'd', 'n', 'a', 'c', '1', 'x', 'y', 1, 2, 'n', '${status}', NULL)`)
+    `INSERT INTO spend_entry VALUES ('b1', '${paymentId}', 'f', 'd', 'n', 'a', 'c', '1', 'x', 'y', 1, 2, 'n', '${status}', NULL, NULL)`)
 
   it('keeps the file in WAL mode', () => {
     openStore()
@@ -165,6 +165,29 @@ describe('schema', () => {
     const raw = new DatabaseSync(file)
     expect(() => rawInsert(raw, 'p1', 'reserved')).toThrow(/CHECK/)
     raw.close()
+  })
+})
+
+describe('migration', () => {
+  it('adds reason to a file created with the old schema and keeps reading its rows', async () => {
+    const raw = new DatabaseSync(file)
+    raw.exec(`CREATE TABLE spend_entry (
+      budget_id TEXT NOT NULL, payment_id TEXT NOT NULL, fingerprint TEXT NOT NULL, utc_day TEXT NOT NULL,
+      network TEXT NOT NULL, asset_id TEXT NOT NULL, contract TEXT NOT NULL, amount TEXT NOT NULL,
+      payer TEXT NOT NULL, pay_to TEXT NOT NULL, valid_after INTEGER NOT NULL, valid_before INTEGER NOT NULL,
+      nonce TEXT NOT NULL, status TEXT NOT NULL, evidence TEXT, PRIMARY KEY (budget_id, payment_id))`)
+    const old = entry()
+    raw.prepare('INSERT INTO spend_entry VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)').run(
+      old.budgetId, old.paymentId, old.fingerprint, old.utcDay, old.network, old.assetId, old.contract,
+      String(old.amount), old.payer, old.payTo, old.validAfter, old.validBefore, old.nonce, 'pending')
+    raw.close()
+
+    const store = openStore()
+    expect(await store.get(KEY)).toEqual({ ...old, status: 'pending' })
+    expect(await store.notePending(KEY, 'no receipt')).toEqual({ ...old, status: 'pending', reason: 'no receipt' })
+    store.close()
+
+    expect(await openStore().get(KEY)).toMatchObject({ status: 'pending', reason: 'no receipt' })
   })
 })
 

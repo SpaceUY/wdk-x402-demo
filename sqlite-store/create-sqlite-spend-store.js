@@ -20,6 +20,7 @@ const SCHEMA = `
     nonce        TEXT NOT NULL,
     status       TEXT NOT NULL CHECK (status IN ('pending', 'settled', 'rejected', 'released')),
     evidence     TEXT,
+    reason       TEXT,
     PRIMARY KEY (budget_id, payment_id)
   );
   CREATE INDEX IF NOT EXISTS idx_spend_entry_reserved
@@ -55,6 +56,19 @@ function retryWhileBusy (work) {
 }
 
 /**
+ * Files created before `reason` existed: CREATE TABLE IF NOT EXISTS does not add columns.
+ * Another process may add it at the same time, so a duplicate column is not an error.
+ */
+function addReasonColumn (db) {
+  if (db.prepare('PRAGMA table_info(spend_entry)').all().some(({ name }) => name === 'reason')) return
+  try {
+    db.exec('ALTER TABLE spend_entry ADD COLUMN reason TEXT')
+  } catch (error) {
+    if (!/duplicate column name/i.test(error.message)) throw error
+  }
+}
+
+/**
  * Opens the file and makes sure the table exists.
  * busy_timeout goes first: without a wait time a second connection dies with "database is locked"
  * (seen in the SP6 spike). If setting up fails, the handle is closed so it does not leak.
@@ -67,6 +81,7 @@ function openDatabase (path) {
     retryWhileBusy(() => db.exec('PRAGMA journal_mode = WAL'))
     db.exec('PRAGMA synchronous = FULL')
     retryWhileBusy(() => db.exec(SCHEMA))
+    retryWhileBusy(() => addReasonColumn(db))
   } catch (error) {
     db.close()
     throw error
@@ -77,7 +92,7 @@ function openDatabase (path) {
 /** Amounts are stored as decimal text and added up as bigint here, never with SQL SUM (it would use floats). */
 const sumAmounts = (rows) => rows.reduce((total, row) => total + BigInt(row.amount), 0n)
 
-/** Row -> SpendEntry. `evidence` is left out (not null) while there is none, like the memory store. */
+/** Row -> SpendEntry. `evidence` and `reason` are left out (not null) while there is none, like the memory store. */
 function toEntry (row) {
   const entry = {
     budgetId: row.budget_id,
@@ -96,6 +111,7 @@ function toEntry (row) {
     status: row.status
   }
   if (row.evidence !== null) entry.evidence = JSON.parse(row.evidence)
+  if (row.reason !== null) entry.reason = row.reason
   return entry
 }
 
@@ -113,7 +129,7 @@ export function createSqliteSpendStore (path) {
 
   const selectOne = db.prepare(`
     SELECT budget_id, payment_id, fingerprint, utc_day, network, asset_id, contract, amount,
-      payer, pay_to, valid_after, valid_before, nonce, status, evidence
+      payer, pay_to, valid_after, valid_before, nonce, status, evidence, reason
     FROM spend_entry WHERE budget_id = ? AND payment_id = ?`)
   const selectReserved = db.prepare(`
     SELECT amount FROM spend_entry
@@ -126,6 +142,7 @@ export function createSqliteSpendStore (path) {
       amount, payer, pay_to, valid_after, valid_before, nonce, status)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`)
   const updateStatus = db.prepare('UPDATE spend_entry SET status = ?, evidence = ? WHERE budget_id = ? AND payment_id = ?')
+  const updateReason = db.prepare("UPDATE spend_entry SET reason = ? WHERE budget_id = ? AND payment_id = ? AND status = 'pending'")
 
   /** Runs `work` in a write transaction: all of it, or none of it. */
   const inTransaction = (work) => {
@@ -218,6 +235,15 @@ export function createSqliteSpendStore (path) {
         throw new Error(`release needs rejected_before_signing or expired_unsettled evidence, got ${evidence.kind}`)
       }
       return transition(key, target, evidence, 'release')
+    },
+
+    // A closed entry is returned as it is: the note can lose a race with confirm or release.
+    async notePending (key, reason) {
+      return inTransaction(() => {
+        find(key)
+        updateReason.run(reason, key.budgetId, key.paymentId)
+        return find(key)
+      })
     },
 
     /** Closes the file. Not part of SpendStore: lets a process (or a test) reopen the same file. */
