@@ -7,7 +7,7 @@ What was run to check the demo, and how to repeat it. The [README](../README.md)
 <p align="center">
   <img
     src="assets/evidence.svg"
-    alt="Base Sepolia proof: 6 of 6 transactions verified on-chain, 0 double payments, 0 ETH needed by the buyer, 5x less code with the module (269 to 53 lines), and the third attempt of every client blocked before signing"
+    alt="Base Sepolia proof: 6 of 6 transactions verified on-chain, 0 double payments, 0 ETH needed by the buyer, 5x less code with the module (270 to 51 lines), and the third attempt of every client blocked before signing"
     width="900"
   />
 </p>

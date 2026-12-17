@@ -4,6 +4,7 @@ import { dirname } from 'node:path'
 import { decodePaymentRequiredHeader, decodePaymentResponseHeader, encodePaymentSignatureHeader } from '@x402/core/http'
 import { validatePaymentRequired } from '@x402/core/schemas'
 import type { PaymentRequirements } from '@x402/core/types'
+import type { SpendEntry } from '@space-uy/wdk-protocol-x402-evm'
 import { formatUnits } from 'viem'
 
 import { createSqliteSpendStore } from '../sqlite-store/create-sqlite-spend-store.js'
@@ -38,14 +39,14 @@ mkdirSync(dirname(storePath), { recursive: true })
 
 const account = createDemoAccount(required('BUYER_PRIVATE_KEY') as `0x${string}`, rpcUrl)
 
-// The SQLite store is plain JS and its JSDoc says `object`, so the app writes down the methods it calls.
+// Only the store methods this client calls, written down by hand; the entry it reserves is the module's SpendEntry type.
 type Key = { budgetId: string, paymentId: string }
 type Evidence = { kind: string, txHash?: string, code?: string, detail?: string }
 type Entry = { status: 'pending' | 'settled' | 'rejected' | 'released', fingerprint: string, assetId: string, amount: bigint, evidence?: Evidence }
 type Store = {
   get: (key: Key) => Promise<Entry | null>
   getReserved: (query: { payer: string, network: string, asset: string }) => Promise<bigint>
-  reservePending: (entry: Key & Record<string, unknown>, limits: { dailyLimit: bigint, observedBalance: bigint }) =>
+  reservePending: (entry: Omit<SpendEntry, 'status' | 'evidence'>, limits: { dailyLimit: bigint, observedBalance: bigint }) =>
     Promise<{ outcome: 'won' | 'existing' | 'conflict' | 'limit_exceeded', entry?: Entry, code?: string }>
   confirm: (key: Key, evidence: Evidence) => Promise<Entry>
   release: (key: Key, evidence: Evidence) => Promise<Entry>

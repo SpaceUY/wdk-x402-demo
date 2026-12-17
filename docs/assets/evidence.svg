@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 384" width="900" height="384" role="img" aria-labelledby="evidence-title evidence-desc">
   <title id="evidence-title">Base Sepolia proof: 6 of 6 transactions verified on-chain, 0 double payments, 0 ETH needed by the buyer, 5x less code with the module</title>
-  <desc id="evidence-desc">On 2026-12-11 on Base Sepolia with the public x402 facilitator and test USDC: all six payments of 0.02 USDC (two each from manual.ts, with-module.ts and with-wdk-native.ts) were verified on-chain for a successful receipt, a USDC transfer of 20000 units from the buyer to PAY_TO and an AuthorizationUsed event matching the stored nonce. Reruns with the same store produced 0 new signatures. The facilitator sent every transaction, so the buyer needed no ETH. The third attempt of every client was blocked with DAILY_BUDGET_EXCEEDED before signing. The module client takes 53 lines of code against 269 for the manual one.</desc>
+  <desc id="evidence-desc">On 2026-12-11 on Base Sepolia with the public x402 facilitator and test USDC: all six payments of 0.02 USDC (two each from manual.ts, with-module.ts and with-wdk-native.ts) were verified on-chain for a successful receipt, a USDC transfer of 20000 units from the buyer to PAY_TO and an AuthorizationUsed event matching the stored nonce. Reruns with the same store produced 0 new signatures. The facilitator sent every transaction, so the buyer needed no ETH. The third attempt of every client was blocked with DAILY_BUDGET_EXCEEDED before signing. The module client takes 51 lines of code against 270 for the manual one.</desc>
   <defs>
     <filter id="glow" x="-20%" y="-40%" width="140%" height="180%">
       <feGaussianBlur stdDeviation="1.8" result="blur"/>
@@ -59,7 +59,7 @@
   <text x="562.5" y="178" class="sm" text-anchor="middle">every transaction</text>
   <text x="787.5" y="112" class="big" text-anchor="middle" filter="url(#glow)">5×</text>
   <text x="787.5" y="140" class="lbl" text-anchor="middle">LESS CODE WITH THE MODULE</text>
-  <text x="787.5" y="162" class="sm" text-anchor="middle">269 → 53 lines of code</text>
+  <text x="787.5" y="162" class="sm" text-anchor="middle">270 → 51 lines of code</text>
   <text x="787.5" y="178" class="sm" text-anchor="middle">same scenario, same result</text>
   <text x="166" y="222" class="ora" text-anchor="middle">manual.ts</text>
   <path d="M30,228 L302,228" class="aln"/>

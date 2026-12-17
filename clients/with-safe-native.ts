@@ -5,14 +5,12 @@ import WDK, { type WdkAccount } from '@tetherto/wdk'
 import WdkPolicies from '@tetherto/wdk-policies'
 import WalletManagerEvmErc4337, { type WalletAccountEvmErc4337 } from '@tetherto/wdk-wallet-evm-erc-4337'
 import { formatUnits } from 'viem'
-import { ASSET_CATALOG, createRpcChainView, createX402Client } from '@space-uy/wdk-protocol-x402-evm'
+import { ASSET_CATALOG, createRpcChainView, createX402Client, type PaymentResult } from '@space-uy/wdk-protocol-x402-evm'
 import { X402ProtocolEvm, createNativeAuthorizer } from '@space-uy/wdk-protocol-x402-evm/native'
 
 import { sellerPaymentPolicy } from '../policies/seller-payment-policy.js'
 import { createSqliteSpendStore } from '../sqlite-store/create-sqlite-spend-store.js'
 
-type Config = Parameters<typeof createX402Client>[0]
-type Result = Awaited<ReturnType<ReturnType<typeof createX402Client>['fetch']>>
 type RegisterWallet = Parameters<WDK['registerWallet']>
 
 const NETWORK = 'eip155:84532'
@@ -66,7 +64,7 @@ const rules = {
 const budget = {
   id: 'safe-native',
   dailyLimits: { USDC: 50_000n },
-  store: createSqliteSpendStore(storePath) as Config['budget']['store']
+  store: createSqliteSpendStore(storePath)
 }
 
 account.registerProtocol(LABEL, X402ProtocolEvm, { network: NETWORK, assets: ASSET_CATALOG, rules, budget })
@@ -85,7 +83,7 @@ const client = createX402Client({
   onPaymentEvent: (event) => { if (event.type === 'signed') signatures++ }
 })
 
-function describe (result: Result): [string, string] {
+function describe (result: PaymentResult): [string, string] {
   switch (result.status) {
     case 'settled': return ['settled', `${formatUnits(result.payment.amount, USDC_DECIMALS)} ${result.payment.assetId} tx=${result.txHash}`]
     case 'rejected': return ['blocked', result.error.code]

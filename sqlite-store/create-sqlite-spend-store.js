@@ -122,7 +122,7 @@ function toEntry (row) {
  * If another process holds the write lock for longer than busy_timeout (10 s), the call throws and
  * nothing is written. While it waits, DatabaseSync blocks the whole Node process (no timers, no I/O).
  * @param {string} path SQLite file path.
- * @returns {object} A SpendStore plus `close()`.
+ * @returns {import('@space-uy/wdk-protocol-x402-evm').SpendStore & { close: () => void }} A SpendStore plus `close()`.
  */
 export function createSqliteSpendStore (path) {
   const db = openDatabase(path)
