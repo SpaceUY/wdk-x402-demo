@@ -353,7 +353,7 @@ Install Bare outside this project (for example `npm install -g bare`, or in a fo
   </tr>
   <tr>
     <td valign="top"><strong>Reconciling with the public RPC</strong></td>
-    <td><code>https://sepolia.base.org</code>, the <code>RPC_URL</code> of <code>.env.example</code>, answers <code>eth_getLogs</code> only for ranges of up to 200 blocks. The module searches in pages of 200 (<code>logPageBlocks</code>), so with its defaults <code>reconcile</code> works with that RPC for payments of the last 50,000 blocks (<code>lookbackBlocks</code>, about a day on Base). A <code>pending</code> payment whose authorization was used before that stays <code>pending</code>, with its budget reserved, until it is reconciled with a larger <code>lookbackBlocks</code> or closed in the store after checking the transaction. One that expired unused is still released.</td>
+    <td><code>https://sepolia.base.org</code>, the <code>RPC_URL</code> of <code>.env.example</code>, answers <code>eth_getLogs</code> only for ranges of up to 200 blocks. The module searches in pages of 200 (<code>logPageBlocks</code>), so with its defaults <code>reconcile</code> works with that RPC for payments of the last 50,000 blocks (<code>lookbackBlocks</code>, about 2.8 hours on Base). A <code>pending</code> payment whose authorization was used before that stays <code>pending</code>, with its budget reserved, until it is reconciled with a larger <code>lookbackBlocks</code> or closed in the store after checking the transaction. One that expired unused is still released.</td>
   </tr>
   <tr>
     <td valign="top"><strong>Accounts</strong></td>
