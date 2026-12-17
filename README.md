@@ -249,10 +249,10 @@ Tests: `npm test`, with Node 24 because the client tests run the `.ts` files dir
 ```bash
 npm run install:forks   # also installs @tetherto/wdk-wallet-evm-erc-4337
 # the seller running, and in .env: SAFE_OWNER_SEED_PHRASE, SAFE_ADDRESS (optional), RPC_URL, SELLER_URL, PAY_TO
-STORE_PATH=./data/with-safe.sqlite node --env-file=.env clients/with-safe.ts
+node --env-file=.env clients/with-safe.ts
 ```
 
-The client prints `buyer Safe: 0x...` to stderr: send that Safe Base Sepolia USDC (at least 0.04 for the two payments). Without `SAFE_ADDRESS` it uses the Safe that WDK predicts for the owner, which must already be deployed. If `.env` sets `STORE_PATH` for another client, pass this one on the command line as above.
+The client prints `buyer Safe: 0x...` to stderr: send that Safe Base Sepolia USDC (at least 0.04 for the two payments). Without `SAFE_ADDRESS` it uses the Safe that WDK predicts for the owner, which must already be deployed.
 
 `clients/with-safe.test.js` runs it against the simulated seller and a fake RPC. It needs `npm run install:forks` first and does not need funds.
 
@@ -260,22 +260,14 @@ The client prints `buyer Safe: 0x...` to stderr: send that Safe Base Sepolia USD
 
 `clients/with-wdk-native.ts` pays with a real WDK account: it creates `new WDK(seed)`, registers the EVM wallet, gets the account with `wdk.getAccount`, registers `X402ProtocolEvm` on it and creates the client with `createNativeAuthorizer`. The app still calls `client.fetch(url, { paymentId })`. Same rules, same output and same three attempts as `with-module.ts`, with its own budget id and store.
 
-It needs the forks installed from tarballs, because Core with `getX402Protocol` is not published yet:
-
-```bash
-npm ci
-npm run install:forks   # npm pack of ../wdk, ../wdk-wallet and ../wdk-policies into .pack/, plus @tetherto/wdk-wallet-evm and @tetherto/wdk-wallet-evm-erc-4337 from npm, in one npm install --no-save
-npm ls @tetherto/wdk-wallet --all   # one copy only, deduped under the other packages
-```
-
-Run it again after a change in any of them, and after every `npm ci` or `npm install`, which remove them.
+It needs the forks (`npm run install:forks`, see [Install](#install)), because Core with `getX402Protocol` is not published yet:
 
 ```bash
 # the seller running, and in .env: BUYER_SEED_PHRASE, RPC_URL, SELLER_URL, PAY_TO
 node --env-file=.env clients/with-wdk-native.ts
 ```
 
-The seed phrase comes only from `BUYER_SEED_PHRASE`; use a throwaway test one. A new seed is a new account, with no USDC. The client prints `buyer address: 0x...` to stderr (stdout keeps the format above): send it Base Sepolia USDC (at least 0.04 for the two payments) and run it again. If `.env` sets `STORE_PATH` for another client, change it or remove it for this one.
+The seed phrase comes only from `BUYER_SEED_PHRASE`; use a throwaway test one. A new seed is a new account, with no USDC. The client prints `buyer address: 0x...` to stderr (stdout keeps the format above): send it Base Sepolia USDC (at least 0.04 for the two payments) and run it again.
 
 `clients/with-wdk-native.test.js` runs it against the simulated seller and a fake RPC. It needs `npm run install:forks` first and does not need funds.
 
@@ -286,7 +278,7 @@ The seed phrase comes only from `BUYER_SEED_PHRASE`; use a throwaway test one. A
 ```bash
 npm run install:forks
 # the seller running, and in .env: SAFE_OWNER_SEED_PHRASE, SAFE_ADDRESS (optional), RPC_URL, SELLER_URL, PAY_TO
-STORE_PATH=./data/safe-native.sqlite node --env-file=.env clients/with-safe-native.ts
+node --env-file=.env clients/with-safe-native.ts
 ```
 
 `clients/with-safe-native.test.js` runs it against the simulated seller and a fake RPC. `controlled-cases/native/safe.test.js` runs the Safe through the cases below (daily cap, a denied origin, a denied signature) and counts the calls that reach the owner's key: none for a blocked attempt.
@@ -302,7 +294,7 @@ node --env-file=.env clients/manual.ts
 
 Running it again with the same store prints what is stored, without paying or signing.
 
-`clients/manual.test.js` runs it against the simulated seller and a fake RPC, and does not need the module. `npm run typecheck` does need it, because the account type of `clients/demo-account.ts` comes from the module package.
+`clients/manual.test.js` runs it against the simulated seller and a fake RPC, and does not need the module.
 
 ## Policy cases on WDK Core
 

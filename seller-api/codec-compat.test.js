@@ -7,7 +7,7 @@ import { createSellerServer } from './server.js'
 
 const PAY_TO = '0x2222222222222222222222222222222222222222'
 
-it('the buyer codec (B1) reads the 402 that the seller returns', async () => {
+it('the buyer codec reads the 402 that the seller returns', async () => {
   const config = loadConfig({ PAY_TO, MODE: 'simulated' })
   const server = await createSellerServer(config, createSimulatedFacilitator(config))
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))

@@ -1,5 +1,5 @@
 // Copied from wdk-protocol-x402-evm tests/spend-store.conformance.js @ e348a35 (feat/seller-receipt-source). Re-copy when that file changes.
-// Conformance suite for any SpendStore. A2 runs it on memory, A4 runs it on SQLite.
+// Conformance suite for any SpendStore. The module runs it on its memory store; this repo runs it on SQLite.
 // `createStore` returns a fresh, empty store (sync or async) for every test.
 
 const NETWORK = 'eip155:84532'
