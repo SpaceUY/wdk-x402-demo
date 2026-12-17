@@ -91,7 +91,7 @@
     </td>
     <td width="33%" valign="top">
       <strong>Same call, three integrations</strong><br><br>
-      By hand (269 lines), with the module (53) or on WDK Core (66): the app still calls
+      By hand (270 lines), with the module (51) or on WDK Core (64): the app still calls
       <code>client.fetch(url, { paymentId })</code>.
     </td>
   </tr>
@@ -107,16 +107,16 @@
 <p align="center">
   <img
     src="docs/assets/three-clients.svg"
-    alt="manual.ts 269 lines, with-module.ts 53 lines, with-wdk-native.ts 66 lines, and what each leaves to the integrator"
+    alt="manual.ts 270 lines, with-module.ts 51 lines, with-wdk-native.ts 64 lines, and what each leaves to the integrator"
     width="900"
   />
 </p>
 
 | Demo client | Lines of code | What the integrator sets up |
 |---|---|---|
-| `manual.ts` | 269 | Implements the payment flow directly. |
-| `with-module.ts` | 53 | Configures the signer, spending rules, and store, then calls `client.fetch`. |
-| `with-wdk-native.ts` | 66 | Registers the protocol on a WDK account and configures the native authorizer. The app uses the same `client.fetch` call, and WDK policies can govern both the payment intent and the signature. |
+| `manual.ts` | 270 | Implements the payment flow directly. |
+| `with-module.ts` | 51 | Configures the signer, spending rules, and store, then calls `client.fetch`. |
+| `with-wdk-native.ts` | 64 | Registers the protocol on a WDK account and configures the native authorizer. The app uses the same `client.fetch` call, and WDK policies can govern both the payment intent and the signature. |
 
 <p>
   The standalone and native clients delegate payment validation, budget reservations, and retries to the module.
@@ -285,7 +285,7 @@ node --env-file=.env clients/with-safe-native.ts
 
 ## Client by hand
 
-`clients/manual.ts` does the same as `with-module.ts` without the module. It reads the 402 with the x402 SDK, applies the rules (origin, recipient, 0.02 per payment, 0.05 per day), reserves in the SQLite store, signs with the account, sends the payment and records the result. It imports nothing from `wdk-protocol-x402-evm`, so it runs without the module.
+`clients/manual.ts` does the same as `with-module.ts` without the module. It reads the 402 with the x402 SDK, applies the rules (origin, recipient, 0.02 per payment, 0.05 per day), reserves in the SQLite store, signs with the account, sends the payment and records the result. It imports only types from `wdk-protocol-x402-evm`, which vanish at runtime, so it runs without the module.
 
 ```bash
 # same .env as with-module.ts; Node 24 runs the .ts file directly

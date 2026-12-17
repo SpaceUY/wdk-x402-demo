@@ -16,6 +16,7 @@ import { X402ProtocolEvm, createNativeAuthorizer } from '@space-uy/wdk-protocol-
 import { loadConfig } from '../../seller-api/config.js'
 import { createSellerServer } from '../../seller-api/server.js'
 import { createSimulatedFacilitator } from '../../seller-api/simulated-facilitator.js'
+import { sellerPaymentPolicy } from '../../policies/seller-payment-policy.js'
 import { createSqliteSpendStore } from '../../sqlite-store/create-sqlite-spend-store.js'
 
 // Jest cannot import 'node:sqlite', so it comes from the process, like in the store.
@@ -34,18 +35,6 @@ const DAILY_LIMIT = 50_000n
 const ENOUGH_BALANCE = 10n ** 9n // 1000 USDC in minimum units
 const ASSET = ASSET_CATALOG[0]
 const USDC = ASSET.contract
-// The signer signs the struct that `types` describes, so the rule pins it whole.
-const TRANSFER_WITH_AUTHORIZATION_TYPES = JSON.stringify({
-  TransferWithAuthorization: [
-    { name: 'from', type: 'address' },
-    { name: 'to', type: 'address' },
-    { name: 'value', type: 'uint256' },
-    { name: 'validAfter', type: 'uint256' },
-    { name: 'validBefore', type: 'uint256' },
-    { name: 'nonce', type: 'bytes32' }
-  ]
-})
-
 // Counts at the owner's key, below any account and policy: both the EOA and the Safe account sign through SeedSignerEvm.
 let ownerSignerCalls = 0
 const signWithKey = SeedSignerEvm.prototype.signTypedData
@@ -55,32 +44,8 @@ SeedSignerEvm.prototype.signTypedData = function (typedData) {
 }
 
 /** Rules that let the seller's payments through: a policy that allows both operations. */
-export const allowPayments = (sellerOrigin) => ({
-  id: 'native-allow',
-  name: 'Allow the seller up to the per-payment cap',
-  scope: 'project',
-  rules: [
-    {
-      name: 'allow-seller-payment',
-      operation: 'authorizePayment',
-      action: 'ALLOW',
-      conditions: [({ args }) => args[0].intent.origin === sellerOrigin && args[0].intent.amount <= MAX_PER_PAYMENT]
-    },
-    {
-      name: 'allow-usdc-authorization-to-pay-to',
-      operation: 'signTypedData',
-      action: 'ALLOW',
-      conditions: [({ args }) => JSON.stringify(args[0].types) === TRANSFER_WITH_AUTHORIZATION_TYPES &&
-        args[0].domain.chainId === CHAIN_ID &&
-        args[0].domain.name === ASSET.eip712Domain.name &&
-        args[0].domain.version === ASSET.eip712Domain.version &&
-        args[0].domain.verifyingContract.toLowerCase() === USDC.toLowerCase() &&
-        args[0].message.to.toLowerCase() === PAY_TO &&
-        args[0].message.value <= MAX_PER_PAYMENT &&
-        args[0].message.validBefore <= BigInt(Math.floor(Date.now() / 1000) + MAX_VALIDITY_SECONDS)]
-    }
-  ]
-})
+export const allowPayments = (sellerOrigin) =>
+  sellerPaymentPolicy({ sellerOrigin, payTo: PAY_TO, asset: ASSET, chainId: CHAIN_ID, maxPerPayment: MAX_PER_PAYMENT, maxValiditySeconds: MAX_VALIDITY_SECONDS })
 
 // Answers what the wallet and the balance check ask (chain id, code at the Safe so it counts as deployed, and the balanceOf eth_call),
 // in a batch or alone, and refuses everything else.

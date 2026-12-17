@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 410" width="900" height="410" role="img" aria-labelledby="three-clients-title three-clients-desc">
-  <title id="three-clients-title">Three ways to integrate: manual.ts 269 lines, with-module.ts 53, with-wdk-native.ts 66 (plus two Safe variants)</title>
-  <desc id="three-clients-desc">manual.ts, 269 lines, implements the payment flow directly and leaves reconciliation to the caller. with-module.ts, 53 lines, configures the signer, spending rules and store, then calls client.fetch. with-wdk-native.ts, 66 lines, registers the protocol on a WDK account and configures the native authorizer; WDK policies can govern the payment intent and the signature. All three run the same Base Sepolia scenario. Two Safe variants, with-safe.ts and with-safe-native.ts, repeat the last two from a Safe.</desc>
+  <title id="three-clients-title">Three ways to integrate: manual.ts 270 lines, with-module.ts 51, with-wdk-native.ts 64 (plus two Safe variants)</title>
+  <desc id="three-clients-desc">manual.ts, 270 lines, implements the payment flow directly and leaves reconciliation to the caller. with-module.ts, 51 lines, configures the signer, spending rules and store, then calls client.fetch. with-wdk-native.ts, 64 lines, registers the protocol on a WDK account and configures the native authorizer; WDK policies can govern the payment intent and the signature. All three run the same Base Sepolia scenario. Two Safe variants, with-safe.ts and with-safe-native.ts, repeat the last two from a Safe.</desc>
   <defs>
     <filter id="glow" x="-20%" y="-40%" width="140%" height="180%">
       <feGaussianBlur stdDeviation="1.8" result="blur"/>
@@ -43,7 +43,7 @@
   <!-- Transparent background on purpose: reads on GitHub light and dark. -->
   <rect x="30" y="30" width="260" height="300" rx="8" class="box"/>
   <text x="160" y="58" class="ora12" text-anchor="middle">manual.ts</text>
-  <text x="160" y="116" class="big" text-anchor="middle" filter="url(#glow)">269</text>
+  <text x="160" y="116" class="big" text-anchor="middle" filter="url(#glow)">270</text>
   <text x="160" y="138" class="lbl" text-anchor="middle">LINES OF CODE</text>
   <text x="46" y="176" class="lbl">WHAT THE INTEGRATOR SETS UP</text>
   <text x="46" y="196" class="txt">Implements the payment flow</text>
@@ -53,7 +53,7 @@
   <text x="46" y="290" class="txt">left to the caller</text>
   <rect x="320" y="30" width="260" height="300" rx="8" class="abox"/>
   <text x="450" y="58" class="ora12" text-anchor="middle">with-module.ts</text>
-  <text x="450" y="116" class="big" text-anchor="middle" filter="url(#glow)">53</text>
+  <text x="450" y="116" class="big" text-anchor="middle" filter="url(#glow)">51</text>
   <text x="450" y="138" class="lbl" text-anchor="middle">LINES OF CODE</text>
   <text x="336" y="176" class="lbl">WHAT THE INTEGRATOR SETS UP</text>
   <text x="336" y="196" class="txt">Configures the signer, spending</text>
@@ -63,7 +63,7 @@
   <text x="336" y="290" class="ora">payments.reconcile</text>
   <rect x="610" y="30" width="260" height="300" rx="8" class="abox"/>
   <text x="740" y="58" class="ora12" text-anchor="middle">with-wdk-native.ts</text>
-  <text x="740" y="116" class="big" text-anchor="middle" filter="url(#glow)">66</text>
+  <text x="740" y="116" class="big" text-anchor="middle" filter="url(#glow)">64</text>
   <text x="740" y="138" class="lbl" text-anchor="middle">LINES OF CODE</text>
   <text x="626" y="176" class="lbl">WHAT THE INTEGRATOR SETS UP</text>
   <text x="626" y="196" class="txt">Registers the protocol on a WDK</text>
